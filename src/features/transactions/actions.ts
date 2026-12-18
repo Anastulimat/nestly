@@ -1,0 +1,111 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { z } from "zod"
+import { db } from "@/lib/db"
+import { zodErrors, type ActionState } from "@/lib/action"
+import { requireMembership } from "@/server/auth"
+import { visibleAccountsWhere } from "@/features/accounts/queries"
+import { transactionSchema } from "./schemas"
+
+const refresh = () => {
+  for (const p of ["/transactions", "/accounts", "/dashboard", "/budgets"]) revalidatePath(p)
+}
+
+type Parsed = z.infer<typeof transactionSchema>
+
+/** Vérifie compte (visible, actif) et catégorie (du foyer, même type) ; renvoie une erreur de champ sinon. */
+async function validateRefs(
+  householdId: string,
+  userId: string,
+  d: Parsed,
+  keepAccountId?: string,
+): Promise<ActionState> {
+  const account = await db.account.findFirst({
+    where: {
+      id: d.accountId,
+      ...(d.accountId === keepAccountId ? {} : { isArchived: false }),
+      ...visibleAccountsWhere(householdId, userId),
+    },
+    select: { id: true },
+  })
+  if (!account)
+    return {
+      error: "Compte introuvable ou archivé.",
+      fieldErrors: { accountId: ["Compte invalide"] },
+    }
+  if (d.categoryId) {
+    const cat = await db.category.findFirst({
+      where: { id: d.categoryId, householdId, type: d.type },
+      select: { id: true },
+    })
+    if (!cat)
+      return {
+        error: "Catégorie invalide pour ce type d'opération.",
+        fieldErrors: { categoryId: ["Catégorie invalide"] },
+      }
+  }
+  return undefined
+}
+
+export async function createTransactionAction(
+  _: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const { user, householdId } = await requireMembership("MEMBER")
+  const parsed = transactionSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) return zodErrors(parsed.error)
+  const invalid = await validateRefs(householdId, user.id, parsed.data)
+  if (invalid) return invalid
+  const { date, ...d } = parsed.data
+  await db.transaction.create({
+    data: { ...d, date: new Date(date), householdId, createdById: user.id },
+  })
+  refresh()
+  return { success: "Transaction ajoutée." }
+}
+
+async function findEditable(id: string, householdId: string, userId: string) {
+  return db.transaction.findFirst({
+    where: {
+      id,
+      householdId,
+      OR: [
+        { account: visibleAccountsWhere(householdId, userId) },
+        { toAccount: visibleAccountsWhere(householdId, userId) },
+      ],
+    },
+  })
+}
+
+export async function updateTransactionAction(
+  id: string,
+  _: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const { user, householdId } = await requireMembership("MEMBER")
+  const existing = await findEditable(id, householdId, user.id)
+  if (!existing) return { error: "Transaction introuvable." }
+  if (existing.type === "TRANSFER")
+    return { error: "Un virement ne se modifie pas : supprimez-le puis recréez-le." }
+  const parsed = transactionSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) return zodErrors(parsed.error)
+  const invalid = await validateRefs(householdId, user.id, parsed.data, existing.accountId)
+  if (invalid) return invalid
+  const { date, categoryId, note, ...d } = parsed.data
+  await db.transaction.update({
+    where: { id },
+    data: { ...d, date: new Date(date), categoryId: categoryId ?? null, note: note ?? null },
+  })
+  refresh()
+  return { success: "Transaction mise à jour." }
+}
+
+export async function deleteTransactionAction(id: string): Promise<ActionState> {
+  const { user, householdId } = await requireMembership("MEMBER")
+  const existing = await findEditable(id, householdId, user.id)
+  if (!existing) return { error: "Transaction introuvable." }
+  await db.transaction.delete({ where: { id } })
+  refresh()
+  return { success: "Transaction supprimée." }
+}
