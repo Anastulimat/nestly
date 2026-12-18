@@ -1,0 +1,18 @@
+export const DEFAULT_CATEGORIES = [
+  { type: "EXPENSE", name: "Logement", icon: "home", color: "#6366f1" },
+  { type: "EXPENSE", name: "Courses", icon: "shopping-cart", color: "#22c55e" },
+  { type: "EXPENSE", name: "Restaurants", icon: "utensils", color: "#f97316" },
+  { type: "EXPENSE", name: "Transport", icon: "car", color: "#3b82f6" },
+  { type: "EXPENSE", name: "Santé", icon: "heart-pulse", color: "#ef4444" },
+  { type: "EXPENSE", name: "Enfants", icon: "baby", color: "#ec4899" },
+  { type: "EXPENSE", name: "Loisirs", icon: "gamepad-2", color: "#a855f7" },
+  { type: "EXPENSE", name: "Abonnements", icon: "repeat", color: "#14b8a6" },
+  { type: "EXPENSE", name: "Vêtements", icon: "shirt", color: "#eab308" },
+  { type: "EXPENSE", name: "Voyages", icon: "plane", color: "#06b6d4" },
+  { type: "EXPENSE", name: "Impôts et taxes", icon: "landmark", color: "#64748b" },
+  { type: "EXPENSE", name: "Autres dépenses", icon: "ellipsis", color: "#94a3b8" },
+  { type: "INCOME", name: "Salaire", icon: "briefcase", color: "#22c55e" },
+  { type: "INCOME", name: "Allocations", icon: "hand-coins", color: "#14b8a6" },
+  { type: "INCOME", name: "Revenus complémentaires", icon: "trending-up", color: "#3b82f6" },
+  { type: "INCOME", name: "Autres revenus", icon: "ellipsis", color: "#64748b" },
+] as const
