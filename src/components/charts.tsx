@@ -472,7 +472,7 @@ export function DonutChart({
   const cur = data.find((d) => d.id === active)
   return (
     <figure className={cn("grid items-center gap-5 sm:grid-cols-[auto_1fr]", className)}>
-      <div className="relative mx-auto size-44" onPointerLeave={() => setActive(null)}>
+      <div className="relative mx-auto size-52" onPointerLeave={() => setActive(null)}>
         <svg viewBox="0 0 160 160" className="size-full -rotate-90" role="img" aria-label={title}>
           <circle cx="80" cy="80" r={R} fill="none" strokeWidth="20" className="stroke-muted" />
           {data.map((d, i) => {
