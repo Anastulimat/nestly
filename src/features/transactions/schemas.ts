@@ -46,8 +46,6 @@ export const filtersSchema = z.object({
   to: z.iso.date().optional(),
   sort: z.enum(["date", "amount"]).default("date"),
   dir: z.enum(["asc", "desc"]).default("desc"),
-  /** affichage : regroupé par jour (défaut) ou liste simple ; sans effet quand le tri est par montant */
-  group: z.enum(["day", "none"]).default("day"),
   page: z.coerce.number().int().min(1).max(100000).default(1),
 })
 export type Filters = z.infer<typeof filtersSchema>

@@ -1,15 +1,14 @@
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
 import { Fragment } from "react"
 import Link from "next/link"
 import {
   ArrowDown,
   ArrowLeftRight,
   ArrowUp,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Download,
-  List,
   Plus,
   Receipt,
   Repeat,
@@ -32,6 +31,8 @@ import {
 import { visibleAccountsWhere } from "@/features/accounts/queries"
 import { TransactionFilters } from "@/features/transactions/components/filters"
 import { RowActions } from "@/features/transactions/components/row-actions"
+import { TX_VIEW_COOKIE } from "@/features/preferences/constants"
+import { TransactionsViewToggle } from "@/features/transactions/components/view-toggle"
 import { TransactionDialog } from "@/features/transactions/components/transaction-dialog"
 import { getTransactionsPage, PAGE_SIZE, parseFilters } from "@/features/transactions/queries"
 import { CategoryChip } from "@/lib/category-icons"
@@ -92,7 +93,7 @@ export default async function TransactionsPage({
   ])
   const activeAccounts = accounts.filter((a) => !a.isArchived)
   const hasFilters = Object.keys(raw).some(
-    (k) => k !== "page" && k !== "sort" && k !== "dir" && k !== "group" && raw[k],
+    (k) => k !== "page" && k !== "sort" && k !== "dir" && raw[k],
   )
 
   const href = (over: Record<string, string | number | undefined>) => {
@@ -120,8 +121,9 @@ export default async function TransactionsPage({
   }
 
   // regroupement par jour (au choix de l'utilisateur) quand la liste est triée par date
+  const view = (await cookies()).get(TX_VIEW_COOKIE)?.value === "day" ? "day" : "list"
   const canGroup = f.sort === "date"
-  const grouped = canGroup && f.group === "day"
+  const grouped = canGroup && view === "day"
 
   const addButton = (
     <TransactionDialog
@@ -156,7 +158,7 @@ export default async function TransactionsPage({
                   (e): e is [string, string] =>
                     typeof e[1] === "string" &&
                     e[1] !== "" &&
-                    !["page", "sort", "dir", "group"].includes(e[0]),
+                    !["page", "sort", "dir"].includes(e[0]),
                 ),
               ).toString()}`}
               className={buttonVariants({ variant: "outline" })}
@@ -221,35 +223,7 @@ export default async function TransactionsPage({
         />
       ) : (
         <div className="grid gap-3">
-          {canGroup && (
-            <div className="flex items-center justify-end gap-2 text-sm">
-              <span className="text-muted-foreground">Affichage</span>
-              <div
-                className="bg-muted inline-flex rounded-lg p-0.5"
-                role="group"
-                aria-label="Affichage"
-              >
-                {(
-                  [
-                    ["day", "Par jour", CalendarDays],
-                    ["none", "Liste", List],
-                  ] as const
-                ).map(([value, label, Icon]) => (
-                  <Link
-                    key={value}
-                    href={href({ group: value === "day" ? "" : value, page: 1 })}
-                    aria-current={f.group === value ? "true" : undefined}
-                    className={cn(
-                      "text-muted-foreground inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition",
-                      f.group === value && "bg-background text-foreground shadow-sm",
-                    )}
-                  >
-                    <Icon className="size-3.5" /> {label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
+          {canGroup && <TransactionsViewToggle view={view} />}
           <div className="rounded-xl border">
             <Table>
               <TableHeader>
