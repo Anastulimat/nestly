@@ -87,6 +87,7 @@ model Household {
   savingsGoals   SavingsGoal[]
   debts          Debt[]
   recurringRules RecurringRule[]
+  categoryRules  CategoryRule[]
 
   @@map("households")
 }
@@ -163,9 +164,27 @@ model Category {
   transactions   Transaction[]
   budgets        Budget[]
   recurringRules RecurringRule[]
+  rules          CategoryRule[]
 
   @@unique([householdId, type, name])
   @@map("categories")
+}
+
+/// Règle de catégorisation automatique : une description qui contient `keyword` reçoit la catégorie.
+model CategoryRule {
+  id          String   @id @default(cuid())
+  householdId String
+  categoryId  String
+  /// mot-clé normalisé (minuscules, sans accents)
+  keyword     String
+  createdAt   DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  category  Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, categoryId, keyword])
+  @@index([householdId])
+  @@map("category_rules")
 }
 
 model Transaction {

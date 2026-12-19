@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache"
 import { visibleAccountsWhere } from "@/features/accounts/queries"
 import { db } from "@/lib/db"
 import { requireMembership } from "@/server/auth"
+import { loadRules } from "@/server/categorize"
+import { matchRule } from "@/features/rules/match"
 import { findDuplicates } from "./duplicates"
 import { importSchema } from "./schemas"
 
@@ -30,8 +32,16 @@ async function prepare(input: unknown) {
     select: { id: true, name: true, type: true },
   })
   const byName = new Map(categories.map((c) => [`${c.type}|${c.name.toLowerCase()}`, c]))
-  const resolve = (name: string | null, amount: number) =>
-    name ? (byName.get(`${amount < 0 ? "EXPENSE" : "INCOME"}|${name.toLowerCase()}`) ?? null) : null
+  const byId = new Map(categories.map((c) => [c.id, c]))
+  const rules = await loadRules(householdId)
+  /** Catégorie du fichier si elle existe ; sinon règles automatiques d'après la description. */
+  const resolve = (name: string | null, amount: number, description = "") => {
+    const type = amount < 0 ? "EXPENSE" : "INCOME"
+    const named = name ? byName.get(`${type}|${name.toLowerCase()}`) : undefined
+    if (named) return named
+    const hit = matchRule(description, type, rules)
+    return hit ? (byId.get(hit.categoryId) ?? null) : null
+  }
 
   const rows = parsed.data.rows.map((r) => ({ ...r, amount: round(r.amount) }))
   return { user, householdId, accountId, rows, resolve }
@@ -45,7 +55,7 @@ export async function previewImportAction(input: unknown): Promise<PreviewResult
   return {
     rows: p.rows.map((r, i) => ({
       duplicate: dup[i],
-      category: p.resolve(r.category, r.amount)?.name ?? null,
+      category: p.resolve(r.category, r.amount, r.description)?.name ?? null,
     })),
   }
 }
@@ -66,7 +76,7 @@ export async function importTransactionsAction(input: unknown): Promise<ImportRe
       amount: Math.abs(r.amount).toFixed(2),
       date: new Date(r.date),
       description: r.description,
-      categoryId: p.resolve(r.category, r.amount)?.id ?? null,
+      categoryId: p.resolve(r.category, r.amount, r.description)?.id ?? null,
     })),
   })
   for (const path of ["/transactions", "/accounts", "/dashboard", "/budgets", "/reports"])

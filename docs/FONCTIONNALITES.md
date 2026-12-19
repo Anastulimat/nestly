@@ -46,14 +46,23 @@ Priorité indicative : ⭐ forte valeur au quotidien · ⭐⭐ confort · ⭐⭐
 - ✅ Import CSV avec détection des colonnes, du séparateur et de l'encodage, et détection des doublons
 - ✅ Export CSV avec les mêmes filtres que l'écran
 - ✅ Sélecteur de date au style de l'application
-- 🔜 ⭐ Règles de catégorisation automatique (« description contient *Carrefour* → Courses »), appliquées à la saisie et à l'import
+- ✅ Règles de catégorisation automatique (« description contient _Carrefour_ → Courses »), gérées dans Réglages → Catégories
+  - ✅ Appliquées à la saisie (suggestion en direct dans le formulaire, remplaçable à la main) et à l'import CSV (quand la catégorie du fichier est inconnue)
+  - ✅ Bouton « Appliquer aux transactions sans catégorie » pour classer l'existant
+  - ✅ Casse, accents et ponctuation ignorés ; mots entiers uniquement ; la règle la plus précise l'emporte ; une règle respecte le type (dépense / revenu)
+  - 💡 ⭐⭐ Créer une règle depuis une transaction (« toujours classer ce marchand ici »)
+  - 💡 ⭐⭐ Règles avancées : montant, compte, « commence par », expression régulière
+  - ✅ Ajout en une phrase (« Quand la description contient … → catégorie … »), modification, suppression, filtre
+  - ✅ Zone de test : tapez une description et voyez la catégorie qui serait choisie
+  - ✅ Suggestions « À classer » : descriptions fréquentes encore sans catégorie, un clic pour en faire une règle
+  - 💡 ⭐⭐ Changer manuellement l'ordre de priorité des règles
 - 🔜 ⭐ Bouton « Rendre récurrente » sur une transaction existante
 - 💡 ⭐ Regroupement par jour avec sous-total (« Aujourd'hui », « Hier »)
 - 💡 ⭐ Transactions fractionnées (un ticket réparti sur plusieurs catégories)
 - 💡 ⭐ Pièces jointes : photo de ticket ou de facture
 - 💡 ⭐⭐ Actions groupées : changer la catégorie, supprimer ou étiqueter plusieurs lignes
 - 💡 ⭐⭐ Duplication d'une transaction
-- 💡 ⭐⭐ Suggestion de catégorie d'après l'historique de la description
+- 💡 ⭐⭐ Suggestion de catégorie d'après l'historique de la description (apprentissage, sans règle à écrire)
 - 💡 ⭐⭐ Détection de doublons à la saisie manuelle
 - 💡 ⭐⭐ Transactions « en attente » (prévues, non encore débitées)
 - 💡 ⭐⭐ Marchands : fusion des variantes d'un même nom (« CARREFOUR 0452 » → Carrefour)
@@ -216,7 +225,7 @@ Priorité indicative : ⭐ forte valeur au quotidien · ⭐⭐ confort · ⭐⭐
 
 ## Ordre de réalisation suggéré
 
-1. **Gain de temps immédiat :** catégorisation automatique, bouton « Rendre récurrente », regroupement des transactions par jour
+1. **Gain de temps immédiat :** ~~catégorisation automatique~~ (fait), bouton « Rendre récurrente », regroupement des transactions par jour
 2. **Rendre l'application vivante :** centre de notifications, alertes e-mail, prévisionnel de fin de mois
 3. **Pilotage :** rapports comparatifs, export Excel, bilan annuel, taux d'épargne
 4. **Vie de famille :** dépenses partagées, commentaires, validation des grosses dépenses

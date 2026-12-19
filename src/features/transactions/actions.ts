@@ -6,6 +6,7 @@ import { db } from "@/lib/db"
 import { zodErrors, type ActionState } from "@/lib/action"
 import { requireMembership } from "@/server/auth"
 import { visibleAccountsWhere } from "@/features/accounts/queries"
+import { suggestCategoryId } from "@/server/categorize"
 import { transactionSchema } from "./schemas"
 
 const refresh = () => {
@@ -58,10 +59,23 @@ export async function createTransactionAction(
   const invalid = await validateRefs(householdId, user.id, parsed.data)
   if (invalid) return invalid
   const { date, ...d } = parsed.data
+  // sans catégorie choisie, les règles automatiques prennent le relais
+  let auto: string | null = null
+  if (!d.categoryId) auto = await suggestCategoryId(householdId, d.description, d.type)
   await db.transaction.create({
-    data: { ...d, date: new Date(date), householdId, createdById: user.id },
+    data: {
+      ...d,
+      categoryId: d.categoryId ?? auto,
+      date: new Date(date),
+      householdId,
+      createdById: user.id,
+    },
   })
   refresh()
+  if (auto) {
+    const cat = await db.category.findUnique({ where: { id: auto }, select: { name: true } })
+    return { success: `Transaction ajoutée, classée dans « ${cat?.name} » par une règle.` }
+  }
   return { success: "Transaction ajoutée." }
 }
 

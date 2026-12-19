@@ -1,6 +1,7 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { Sparkles } from "lucide-react"
+import { useActionState, useRef, useState } from "react"
 import { toast } from "@/lib/toast"
 import { ActionForm } from "@/components/action-form"
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,7 @@ import { ColorDot, SelectInput } from "@/components/select-input"
 import { CategoryIcon } from "@/lib/category-icons"
 import type { ActionState } from "@/lib/action"
 import { cn } from "@/lib/utils"
+import { suggestCategoryAction } from "@/features/rules/actions"
 import { createTransactionAction, updateTransactionAction } from "../actions"
 
 export type AccountOption = { id: string; name: string; color?: string | null }
@@ -65,6 +67,20 @@ function TransactionForm({
   }, undefined)
   const [type, setType] = useState<"INCOME" | "EXPENSE">(transaction?.type ?? "EXPENSE")
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? "")
+  // catégorie posée par une règle (tant que l'utilisateur n'a pas choisi lui-même)
+  const [autoId, setAutoId] = useState("")
+  const touched = useRef(!!transaction?.categoryId)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const suggest = (description: string) => {
+    clearTimeout(timer.current)
+    if (touched.current || description.trim().length < 2) return
+    timer.current = setTimeout(async () => {
+      const id = await suggestCategoryAction(description, type)
+      if (touched.current) return
+      setAutoId(id ?? "")
+      setCategoryId(id ?? "")
+    }, 300)
+  }
   const today = new Date().toLocaleDateString("sv-SE")
   const err = (n: string) => state?.fieldErrors?.[n]?.[0]
   const options = categories.filter((c) => c.type === type)
@@ -98,6 +114,7 @@ function TransactionForm({
               onChange={() => {
                 setType(v)
                 setCategoryId("")
+                setAutoId("")
               }}
             />
             {label}
@@ -130,6 +147,7 @@ function TransactionForm({
         defaultValue={transaction?.description}
         required
         state={state}
+        onChange={(e) => suggest(e.target.value)}
       />
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-2">
@@ -153,7 +171,11 @@ function TransactionForm({
             id="categoryId"
             name="categoryId"
             value={categoryId}
-            onValueChange={setCategoryId}
+            onValueChange={(v) => {
+              touched.current = true
+              setAutoId("")
+              setCategoryId(v)
+            }}
             options={[
               { value: "", label: "Sans catégorie", muted: true },
               ...options.map((c) => ({
@@ -169,6 +191,11 @@ function TransactionForm({
               })),
             ]}
           />
+          {autoId && categoryId === autoId && (
+            <p className="text-primary flex items-center gap-1 text-xs">
+              <Sparkles className="size-3" /> Choisie automatiquement par une règle
+            </p>
+          )}
         </div>
       </div>
       <Field
