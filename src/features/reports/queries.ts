@@ -88,15 +88,22 @@ export async function getCategoryBreakdown(
   return { items, total }
 }
 
+/** Types de comptes regroupés : argent disponible au quotidien et épargne / placements. */
+export const BALANCE_GROUPS = {
+  available: ["CHECKING", "CASH", "CREDIT_CARD"],
+  savings: ["SAVINGS", "INVESTMENT"],
+} as const
+
 /**
- * Solde total (comptes visibles non archivés) à la fin de chacun des mois demandés :
+ * Solde (comptes visibles non archivés) à la fin de chacun des mois demandés :
  * solde actuel − flux des mois suivants (revenus, dépenses, virements entrants et sortants).
+ * Calculé pour le total et pour chaque groupe (courant / épargne).
  */
 export async function getBalanceSeries(householdId: string, userId: string, months: Date[]) {
   const [accounts, deltas] = await Promise.all([
     getAccountsWithBalances(householdId, userId),
-    db.$queryRaw<{ month: string; delta: number }[]>`
-      SELECT to_char(x.date, 'YYYY-MM') AS month, SUM(x.delta)::float8 AS delta
+    db.$queryRaw<{ month: string; type: string; delta: number }[]>`
+      SELECT to_char(x.date, 'YYYY-MM') AS month, a.type::text AS type, SUM(x.delta)::float8 AS delta
       FROM (
         SELECT t.date, t."accountId" AS acc,
                CASE WHEN t.type = 'INCOME' THEN t.amount ELSE -t.amount END AS delta
@@ -110,18 +117,32 @@ export async function getBalanceSeries(householdId: string, userId: string, mont
       ) x
       JOIN accounts a ON a.id = x.acc
       WHERE a."isArchived" = false AND ${visibleSql(userId)}
-      GROUP BY 1`,
+      GROUP BY 1, 2`,
   ])
-  const current = accounts
-    .filter((a) => !a.isArchived)
-    .reduce((s, a) => s + a.balance.toNumber(), 0)
-  const byMonth = new Map(deltas.map((d) => [d.month, d.delta]))
+  const active = accounts.filter((a) => !a.isArchived)
+
+  /** Solde actuel et courbe pour un ensemble de types de comptes. */
+  const build = (types: readonly string[] | null) => {
+    const inGroup = (t: string) => !types || types.includes(t)
+    const current = active
+      .filter((a) => inGroup(a.type))
+      .reduce((s, a) => s + a.balance.toNumber(), 0)
+    const byMonth = new Map<string, number>()
+    for (const d of deltas)
+      if (inGroup(d.type)) byMonth.set(d.month, (byMonth.get(d.month) ?? 0) + d.delta)
+    return {
+      current: round(current),
+      series: months.map((m) => {
+        const after = [...byMonth].filter(([k]) => k > monthKey(m)).reduce((s, [, v]) => s + v, 0)
+        return { month: m, balance: round(current - after) }
+      }),
+    }
+  }
+
   return {
-    current: round(current),
-    series: months.map((m) => {
-      const after = [...byMonth].filter(([k]) => k > monthKey(m)).reduce((s, [, v]) => s + v, 0)
-      return { month: m, balance: round(current - after) }
-    }),
+    ...build(null),
+    available: build(BALANCE_GROUPS.available),
+    savings: build(BALANCE_GROUPS.savings),
   }
 }
 

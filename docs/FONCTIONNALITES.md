@@ -138,14 +138,16 @@ Priorité indicative : ⭐ forte valeur au quotidien · ⭐⭐ confort · ⭐⭐
 
 ## 9. Tableau de bord et rapports
 
-- ✅ Tableau de bord : solde total, revenus et dépenses du mois, patrimoine net, budgets à surveiller, prochaines échéances
-- ✅ Graphiques : revenus contre dépenses, dépenses par catégorie, évolution du solde
+- ✅ Tableau de bord organisé du plus important au détail : solde total, puis comptes courants et épargne côte à côte (montant, variation du mois, courbe sur 12 mois) et patrimoine net, résultat du mois (revenus − dépenses, part épargnée), « À retenir » (budgets à surveiller, évolution des dépenses, prochaine échéance), graphiques, puis activité et suivi
+- ✅ Graphiques : revenus contre dépenses sur 6 mois, anneau des dépenses par catégorie avec total au centre, mini-courbe du solde
+- ✅ Bouton « Nouvelle transaction » directement depuis le tableau de bord
 - ✅ Rapports par période, export PDF
 - ✅ Graphiques lisibles en clair et en sombre
 - 🔜 ⭐ Comparaison de deux périodes (mois contre mois précédent, contre l'an dernier) avec écarts par catégorie
 - 🔜 ⭐ Prévisionnel : solde attendu en fin de mois
 - 💡 ⭐ Export Excel des rapports
 - 💡 ⭐⭐ Tableau de bord personnalisable (choisir et ordonner les blocs)
+- 💡 ⭐⭐ Choix du mois affiché sur le tableau de bord (précédent, personnalisé)
 - 💡 ⭐⭐ Taux d'épargne mensuel et sa tendance
 - 💡 ⭐⭐ Bilan annuel (récapitulatif de l'année, imprimable)
 - 💡 ⭐⭐ Plus grosses dépenses et marchands les plus fréquents

@@ -294,3 +294,141 @@ export function ShareBars({
     </ul>
   )
 }
+
+export type DonutDatum = { id: string; label: string; value: number; color: string }
+
+/** Anneau avec total au centre et légende (ex. dépenses par catégorie). */
+export function DonutChart({
+  data,
+  total,
+  centerLabel,
+  title,
+  format,
+  className,
+}: {
+  data: DonutDatum[]
+  total: number
+  centerLabel: string
+  title: string
+  format: (n: number) => string
+  className?: string
+}) {
+  const R = 62
+  const C = 2 * Math.PI * R
+  const sum = data.reduce((s, d) => s + d.value, 0) || 1
+  const GAP = data.length > 1 ? 3 : 0
+  // début de chaque segment : cumul des longueurs précédentes (calculé hors du rendu des éléments)
+  const starts = data.map((_, i) =>
+    data.slice(0, i).reduce((acc, d) => acc + (d.value / sum) * C, 0),
+  )
+  return (
+    <figure className={cn("grid items-center gap-5 sm:grid-cols-[auto_1fr]", className)}>
+      <div className="relative mx-auto size-44">
+        <svg viewBox="0 0 160 160" className="size-full -rotate-90" role="img" aria-label={title}>
+          <circle cx="80" cy="80" r={R} fill="none" strokeWidth="20" className="stroke-muted" />
+          {data.map((d, i) => {
+            const len = (d.value / sum) * C
+            return (
+              <circle
+                key={d.id}
+                cx="80"
+                cy="80"
+                r={R}
+                fill="none"
+                strokeWidth="20"
+                stroke={d.color}
+                strokeDasharray={`${Math.max(0, len - GAP)} ${C}`}
+                strokeDashoffset={-starts[i]}
+              >
+                <title>{`${d.label} : ${format(d.value)} (${Math.round((d.value / sum) * 100)} %)`}</title>
+              </circle>
+            )
+          })}
+        </svg>
+        <div className="absolute inset-0 grid place-content-center text-center leading-tight">
+          <span className="text-xl font-semibold tabular-nums">{format(total)}</span>
+          <span className="text-muted-foreground text-xs">{centerLabel}</span>
+        </div>
+      </div>
+      <figcaption className="w-full">
+        {/* grille commune : noms à gauche, montants et pourcentages alignés à droite sur toutes les lignes */}
+        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-2.5 text-sm">
+          {data.map((d) => (
+            <li key={d.id} className="col-span-3 grid grid-cols-subgrid items-center">
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: d.color }}
+                  aria-hidden
+                />
+                <span className="truncate">{d.label}</span>
+              </span>
+              <span className="text-right font-medium tabular-nums">{format(d.value)}</span>
+              <span className="text-muted-foreground min-w-10 text-right tabular-nums">
+                {Math.round((d.value / sum) * 100)} %
+              </span>
+            </li>
+          ))}
+        </ul>
+      </figcaption>
+    </figure>
+  )
+}
+
+/** Mini-courbe sans axes pour donner la tendance d'un coup d'œil. */
+export function Sparkline({
+  values,
+  title,
+  className,
+  strokeClass = "stroke-primary",
+  fillClass = "fill-primary/15",
+  dotClass = "fill-primary",
+}: {
+  values: number[]
+  title: string
+  className?: string
+  strokeClass?: string
+  fillClass?: string
+  dotClass?: string
+}) {
+  const W = 240
+  const Hh = 72
+  const pad = 6
+  const lo = Math.min(...values)
+  const hi = Math.max(...values)
+  const span = hi - lo || 1
+  const step = values.length > 1 ? (W - pad * 2) / (values.length - 1) : 0
+  const pts = values.map((v, i) => ({
+    x: pad + step * i,
+    y: pad + (Hh - pad * 2) * (1 - (v - lo) / span),
+  }))
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")
+  const area = `${line} L${pts.at(-1)!.x.toFixed(1)},${Hh} L${pts[0].x.toFixed(1)},${Hh} Z`
+  const last = pts.at(-1)!
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${Hh}`}
+      role="img"
+      aria-label={title}
+      className={cn("h-auto w-full", className)}
+    >
+      <path d={area} className={fillClass} />
+      <path
+        d={line}
+        fill="none"
+        className={strokeClass}
+        strokeWidth={2.5}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+      <circle
+        cx={last.x}
+        cy={last.y}
+        r={4}
+        className={cn(dotClass, "stroke-background")}
+        strokeWidth={2}
+      />
+    </svg>
+  )
+}
