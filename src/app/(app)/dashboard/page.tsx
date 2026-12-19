@@ -8,7 +8,6 @@ import {
   Banknote,
   BarChart3,
   CalendarClock,
-  CheckCircle2,
   LineChart,
   PiggyBank,
   Plus,
@@ -168,7 +167,6 @@ export default async function DashboardPage({
   const savings = group(balance.savings)
   const totalDelta = Math.round((available.delta + savings.delta) * 100) / 100
 
-  const alerts = budgets.items.filter((b) => b.status !== "ok")
   const rank = { over: 0, warning: 1, ok: 2 }
   const budgetRows = [...budgets.items]
     .sort((a, b) => rank[a.status] - rank[b.status] || b.ratio - a.ratio)
@@ -194,8 +192,6 @@ export default async function DashboardPage({
   }))
   const otherSum = cats.slice(5).reduce((s, c) => s + c.total, 0)
   if (otherSum > 0) top.push({ id: "others", label: "Autres", value: otherSum, color: "#94a3b8" })
-
-  const bestCategory = cats[0]
 
   return (
     <>
@@ -480,57 +476,11 @@ export default async function DashboardPage({
           </section>
 
           {/* 2. À retenir */}
-          <section
-            aria-label="À retenir"
-            className="grid [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))] gap-3"
-          >
-            {budgets.items.length > 0 &&
-              (alerts.length > 0 ? (
-                <Insight
-                  tone={alerts.some((a) => a.status === "over") ? "bad" : "warn"}
-                  icon={AlertTriangle}
-                  href="/budgets"
-                >
-                  <strong>
-                    {alerts.length} budget{alerts.length > 1 ? "s" : ""} à surveiller
-                  </strong>{" "}
-                  :{" "}
-                  {alerts
-                    .slice(0, 2)
-                    .map((a) => a.category.name)
-                    .join(", ")}
-                  {alerts.length > 2 ? "…" : ""}
-                </Insight>
-              ) : (
-                <Insight tone="good" icon={CheckCircle2} href="/budgets">
-                  <strong>Budgets sous contrôle</strong> : {budgetRatio} % utilisé ce mois-ci.
-                </Insight>
-              ))}
-            {expenseTrend !== null && (
-              <Insight
-                tone={expenseTrend > 10 ? "warn" : expenseTrend < -10 ? "good" : "info"}
-                icon={expenseTrend >= 0 ? TrendingUp : TrendingDown}
-                href="/reports"
-              >
-                {expenseTrend > 10 ? (
-                  <>
-                    <strong>Dépenses en hausse</strong> de {expenseTrend} % par rapport au mois
-                    dernier.
-                  </>
-                ) : expenseTrend < -10 ? (
-                  <>
-                    <strong>Dépenses en baisse</strong> de {Math.abs(expenseTrend)} % par rapport au
-                    mois dernier.
-                  </>
-                ) : (
-                  <>
-                    <strong>Dépenses stables</strong> par rapport au mois dernier.
-                  </>
-                )}
-                {bestCategory && ` Premier poste : ${bestCategory.name}.`}
-              </Insight>
-            )}
-            {next && daysToNext !== null && (
+          {next && daysToNext !== null && (
+            <section
+              aria-label="À retenir"
+              className="grid [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))] gap-3"
+            >
               <Insight tone="info" icon={CalendarClock} href="/recurring">
                 <strong>
                   {daysToNext <= 0
@@ -543,8 +493,8 @@ export default async function DashboardPage({
                 {next.rule.type === "INCOME" ? "+" : next.rule.type === "EXPENSE" ? "−" : ""}
                 {money(next.rule.amount)})
               </Insight>
-            )}
-          </section>
+            </section>
+          )}
 
           {/* 3. Graphiques */}
           <div className="grid gap-4 lg:grid-cols-5">
@@ -553,10 +503,11 @@ export default async function DashboardPage({
                 <CardTitle className="text-base">Revenus et dépenses</CardTitle>
                 <CardDescription>6 derniers mois</CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex flex-1 items-center">
                 <GroupedBars
                   width={520}
                   currency={cur}
+                  className="w-full"
                   title="Revenus et dépenses des 6 derniers mois"
                   names={["Revenus", "Dépenses"]}
                   data={report.months.slice(-6).map((m) => ({
@@ -572,7 +523,7 @@ export default async function DashboardPage({
                 <CardTitle className="text-base">Où part votre argent</CardTitle>
                 <CardDescription>Dépenses par catégorie, ce mois-ci</CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex flex-1 flex-col justify-between gap-4">
                 {top.length === 0 ? (
                   <p className="text-muted-foreground py-6 text-center text-sm">
                     Aucune dépense ce mois-ci.
@@ -590,7 +541,7 @@ export default async function DashboardPage({
                 {cats.length > 0 && (
                   <Link
                     href="/reports"
-                    className="text-muted-foreground mt-4 flex items-center gap-1 text-sm hover:underline"
+                    className="text-muted-foreground flex items-center gap-1 text-sm hover:underline"
                   >
                     Détail par catégorie <ArrowRight className="size-3.5" />
                   </Link>
@@ -605,13 +556,13 @@ export default async function DashboardPage({
               <CardHeader>
                 <CardTitle className="text-base">Dernières transactions</CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-3">
+              <CardContent className="flex flex-1 flex-col gap-3">
                 {lastItems.length === 0 ? (
                   <p className="text-muted-foreground text-sm">Aucune transaction.</p>
                 ) : (
-                  <ul className="divide-y">
+                  <ul className="flex flex-1 flex-col divide-y">
                     {lastItems.map((t) => (
-                      <li key={t.id} className="flex items-center gap-3 py-2.5 text-sm">
+                      <li key={t.id} className="flex flex-1 items-center gap-3 py-2.5 text-sm">
                         {t.type === "TRANSFER" ? (
                           <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
                             <ArrowRight className="size-4" />
@@ -661,8 +612,8 @@ export default async function DashboardPage({
               </CardContent>
             </Card>
 
-            <div className="grid content-start gap-4 lg:col-span-2">
-              <Card>
+            <div className="flex flex-col gap-4 lg:col-span-2">
+              <Card className="shrink-0 grow">
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between gap-2 text-base">
                     Budgets du mois
@@ -682,7 +633,7 @@ export default async function DashboardPage({
                     )}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="grid gap-4">
+                <CardContent className="flex flex-1 flex-col justify-between gap-4">
                   {budgetRows.length === 0 ? (
                     <div className="grid justify-items-start gap-2">
                       <p className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -731,12 +682,12 @@ export default async function DashboardPage({
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="shrink-0 grow">
                 <CardHeader>
                   <CardTitle className="text-base">Prochaines échéances</CardTitle>
                   <CardDescription>30 prochains jours</CardDescription>
                 </CardHeader>
-                <CardContent className="grid gap-3">
+                <CardContent className="flex flex-1 flex-col justify-between gap-3">
                   {upcoming.length === 0 ? (
                     <p className="text-muted-foreground text-sm">Aucune échéance à venir.</p>
                   ) : (
