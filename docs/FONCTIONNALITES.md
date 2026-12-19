@@ -222,15 +222,17 @@ Priorité indicative : ⭐ forte valeur au quotidien · ⭐⭐ confort · ⭐⭐
 
 ## 15. Qualité et livraison (étape 12 du plan)
 
-- ⬜ Tests unitaires des calculs financiers (amortissement, récurrences, budgets, import CSV)
+- ✅ Tests unitaires (Vitest) : amortissement, récurrences, objectifs, règles de catégorisation, import CSV, périodes, schémas de validation
+  - ⬜ Tests des requêtes (rapports, budgets, soldes) sur une base de test
 - ⬜ Tests de bout en bout des parcours principaux (Playwright)
 - ⬜ Audit de sécurité : en-têtes de protection (CSP), droits par rôle, confidentialité des comptes privés
 - ⬜ Accessibilité : clavier, contrastes, lecteurs d'écran
-- ⬜ README : installation et lancement
+- ✅ README : installation, lancement, tests et déploiement
 - ⬜ Script de sauvegarde de la base (`pg_dump`)
-- 💡 ⭐⭐ Intégration continue (tests et vérifications à chaque modification)
+- ✅ Intégration continue (typage, lint, tests et build à chaque modification, GitHub Actions)
 - 💡 ⭐⭐ Suivi des erreurs en production
-- 💡 ⭐⭐ Documentation de déploiement (hébergement, variables d'environnement)
+- ✅ Déploiement gratuit : Render (service web) + Neon (PostgreSQL), voir `render.yaml` et le README
+  - ✅ Déclencheur quotidien des récurrences via GitHub Actions (Render n'a pas de tâches planifiées gratuites)
 
 ---
 
