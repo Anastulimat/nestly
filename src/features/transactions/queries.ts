@@ -67,9 +67,28 @@ export async function getTransactionsPage(householdId: string, userId: string, f
   ])
   const sum = (t: "INCOME" | "EXPENSE") =>
     sums.find((s) => s.type === t)?._sum.amount?.toNumber() ?? 0
+
+  // totaux de chaque jour affiché, sur tout le jeu filtré (un jour peut déborder sur la page suivante)
+  const dates = [...new Set(items.map((t) => t.date.getTime()))].map((ms) => new Date(ms))
+  const perDay = dates.length
+    ? await db.transaction.groupBy({
+        by: ["date", "type"],
+        where: { AND: [where, { date: { in: dates } }] },
+        _sum: { amount: true },
+      })
+    : []
+  const daily: Record<string, number> = {}
+  for (const r of perDay) {
+    if (r.type === "TRANSFER") continue
+    const key = r.date.toISOString().slice(0, 10)
+    const v = r._sum.amount?.toNumber() ?? 0
+    daily[key] = Math.round(((daily[key] ?? 0) + (r.type === "INCOME" ? v : -v)) * 100) / 100
+  }
   return {
     total,
     items,
+    /** résultat net (revenus − dépenses) de chaque jour, clé AAAA-MM-JJ ; les virements sont ignorés */
+    daily,
     income: sum("INCOME"),
     expense: sum("EXPENSE"),
     pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
