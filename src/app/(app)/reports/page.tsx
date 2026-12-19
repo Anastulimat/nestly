@@ -209,6 +209,7 @@ export default async function ReportsPage({
         <CardContent>
           <GroupedBars
             width={900}
+            currency={cur}
             title={`Revenus et dépenses mensuels, ${period.label}`}
             names={["Revenus", "Dépenses"]}
             data={report.months.map((m, i) => ({
@@ -232,7 +233,7 @@ export default async function ReportsPage({
           </CardHeader>
           <CardContent>
             <ShareBars
-              format={(n) => formatMoney(n, cur)}
+              currency={cur}
               data={report.categories.map((c) => ({
                 id: c.id,
                 label: c.name,

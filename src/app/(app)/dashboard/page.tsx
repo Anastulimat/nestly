@@ -159,6 +159,7 @@ export default async function DashboardPage({
     return {
       current: g.current,
       values,
+      labels: g.series.map((x) => shortMonth(x.month, true)),
       delta:
         values.length >= 2 ? Math.round((g.current - values[values.length - 2]) * 100) / 100 : 0,
     }
@@ -367,6 +368,8 @@ export default async function DashboardPage({
                   <div className="grid gap-1">
                     <Sparkline
                       values={g.data.values}
+                      labels={g.data.labels}
+                      currency={cur}
                       title={`Évolution : ${g.label}, 12 derniers mois`}
                       strokeClass={g.stroke}
                       fillClass={g.fill}
@@ -553,6 +556,7 @@ export default async function DashboardPage({
               <CardContent>
                 <GroupedBars
                   width={520}
+                  currency={cur}
                   title="Revenus et dépenses des 6 derniers mois"
                   names={["Revenus", "Dépenses"]}
                   data={report.months.slice(-6).map((m) => ({
@@ -579,7 +583,7 @@ export default async function DashboardPage({
                     total={report.expenseTotal}
                     centerLabel="dépensés"
                     title="Répartition des dépenses du mois par catégorie"
-                    format={money}
+                    currency={cur}
                     className="sm:grid-cols-1 sm:justify-items-center"
                   />
                 )}

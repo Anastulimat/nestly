@@ -1,12 +1,17 @@
+"use client"
+
 /**
- * Graphiques SVG rendus côté serveur : aucune dépendance, aucun JavaScript client,
- * couleurs héritées du thème (clair / sombre). Chaque graphique expose une alternative
- * textuelle (`aria-label` + tableau masqué) et des infobulles natives (<title>).
+ * Graphiques SVG interactifs, sans dépendance : survol (souris, toucher, clavier) avec infobulle
+ * et mise en évidence, couleurs héritées du thème (clair / sombre). Chaque graphique garde une
+ * alternative textuelle (`aria-label` + tableau masqué).
+ * Les montants sont formatés ici à partir d'un code devise (une fonction ne peut pas être passée
+ * d'un composant serveur à un composant client).
  */
+import { useState, type ReactNode } from "react"
+import { formatMoney } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 })
-const full = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 })
 
 /** Pas « agréable » (1, 2, 5 × 10^n) pour des graduations lisibles. */
 function niceStep(range: number, ticks: number) {
@@ -34,6 +39,33 @@ const PLOT_H = H - PAD.top - PAD.bottom
 
 type Frame = { lo: number; hi: number; values: number[] }
 const yOf = (f: Frame, v: number) => PAD.top + PLOT_H - ((v - f.lo) / (f.hi - f.lo)) * PLOT_H
+
+/** Infobulle positionnée en % du conteneur (suit l'échelle du SVG), bornée pour ne pas déborder. */
+function Tooltip({ x, y, children }: { x: number; y: number; children: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="bg-popover text-popover-foreground pointer-events-none absolute z-10 min-w-32 rounded-lg border px-3 py-2 text-xs whitespace-nowrap shadow-md"
+      style={{
+        left: `${Math.min(85, Math.max(15, x))}%`,
+        top: `${y}%`,
+        transform: "translate(-50%, calc(-100% - 8px))",
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+function Swatch({ className, color }: { className?: string; color?: string }) {
+  return (
+    <span
+      className={cn("inline-block size-2.5 shrink-0 rounded-sm", className)}
+      style={color ? { backgroundColor: color } : undefined}
+      aria-hidden
+    />
+  )
+}
 
 function Grid({ frame, width }: { frame: Frame; width: number }) {
   return (
@@ -65,78 +97,141 @@ function Grid({ frame, width }: { frame: Frame; width: number }) {
 
 export type BarDatum = { label: string; a: number; b: number }
 
-/** Barres groupées (ex. revenus vs dépenses par mois). */
+/** Barres groupées (ex. revenus vs dépenses par mois) ; survol d'une période = détail + solde. */
 export function GroupedBars({
   data,
   names,
   title,
+  currency,
   width = DEFAULT_WIDTH,
   className,
 }: {
   data: BarDatum[]
   names: [string, string]
   title: string
+  currency: string
   /** largeur du viewBox ≈ largeur d'affichage en pixels */
   width?: number
   className?: string
 }) {
+  const [active, setActive] = useState<number | null>(null)
+  const money = (n: number) => formatMoney(n, currency)
   const plotW = width - PAD.left - PAD.right
   const frame = niceScale(0, Math.max(...data.flatMap((d) => [d.a, d.b]), 0))
   const group = plotW / data.length
   const bar = Math.min(group * 0.32, 22)
   const base = yOf(frame, 0)
+  const cur = active === null ? null : data[active]
   return (
     <figure className={className}>
-      <svg
-        viewBox={`0 0 ${width} ${H}`}
-        role="img"
-        aria-label={title}
-        className="h-auto w-full"
-        preserveAspectRatio="xMidYMid meet"
-      >
-        <Grid frame={frame} width={width} />
-        {data.map((d, i) => {
-          const cx = PAD.left + group * i + group / 2
-          return (
-            <g key={d.label}>
-              <rect
-                x={cx - bar - 1}
-                y={yOf(frame, d.a)}
-                width={bar}
-                height={Math.max(0, base - yOf(frame, d.a))}
-                rx={3}
-                className="fill-emerald-500"
+      <div className="relative" onPointerLeave={() => setActive(null)}>
+        <svg
+          viewBox={`0 0 ${width} ${H}`}
+          role="img"
+          aria-label={title}
+          className="h-auto w-full"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <Grid frame={frame} width={width} />
+          {data.map((d, i) => {
+            const cx = PAD.left + group * i + group / 2
+            const dim = active !== null && active !== i
+            return (
+              <g key={d.label} className={cn("transition-opacity", dim && "opacity-40")}>
+                {active === i && (
+                  <rect
+                    x={cx - group / 2 + 2}
+                    y={PAD.top}
+                    width={group - 4}
+                    height={PLOT_H}
+                    rx={6}
+                    className="fill-muted/60"
+                  />
+                )}
+                <rect
+                  x={cx - bar - 1}
+                  y={yOf(frame, d.a)}
+                  width={bar}
+                  height={Math.max(0, base - yOf(frame, d.a))}
+                  rx={3}
+                  className="fill-emerald-500"
+                />
+                <rect
+                  x={cx + 1}
+                  y={yOf(frame, d.b)}
+                  width={bar}
+                  height={Math.max(0, base - yOf(frame, d.b))}
+                  rx={3}
+                  className="fill-red-500"
+                />
+                <text
+                  x={cx}
+                  y={H - 8}
+                  textAnchor="middle"
+                  className={cn(
+                    "fill-muted-foreground text-[12px] capitalize",
+                    active === i && "fill-foreground font-medium",
+                  )}
+                >
+                  {d.label}
+                </text>
+                {/* zone de survol couvrant toute la hauteur de la période */}
+                <rect
+                  x={cx - group / 2}
+                  y={0}
+                  width={group}
+                  height={H}
+                  fill="transparent"
+                  tabIndex={0}
+                  role="presentation"
+                  className="cursor-pointer outline-none"
+                  onPointerEnter={() => setActive(i)}
+                  onPointerDown={() => setActive(i)}
+                  onFocus={() => setActive(i)}
+                  onBlur={() => setActive(null)}
+                />
+              </g>
+            )
+          })}
+        </svg>
+        {cur && active !== null && (
+          <Tooltip
+            x={((PAD.left + group * active + group / 2) / width) * 100}
+            y={(Math.min(yOf(frame, cur.a), yOf(frame, cur.b)) / H) * 100}
+          >
+            <p className="mb-1 font-medium capitalize">{cur.label}</p>
+            <p className="flex items-center justify-between gap-4">
+              <span className="flex items-center gap-1.5">
+                <Swatch className="bg-emerald-500" /> {names[0]}
+              </span>
+              <span className="font-medium tabular-nums">{money(cur.a)}</span>
+            </p>
+            <p className="flex items-center justify-between gap-4">
+              <span className="flex items-center gap-1.5">
+                <Swatch className="bg-red-500" /> {names[1]}
+              </span>
+              <span className="font-medium tabular-nums">{money(cur.b)}</span>
+            </p>
+            <p className="text-muted-foreground mt-1 flex items-center justify-between gap-4 border-t pt-1">
+              <span>Solde</span>
+              <span
+                className={cn(
+                  "font-medium tabular-nums",
+                  cur.a - cur.b >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive",
+                )}
               >
-                <title>{`${d.label} — ${names[0]} : ${full.format(d.a)} €`}</title>
-              </rect>
-              <rect
-                x={cx + 1}
-                y={yOf(frame, d.b)}
-                width={bar}
-                height={Math.max(0, base - yOf(frame, d.b))}
-                rx={3}
-                className="fill-red-500"
-              >
-                <title>{`${d.label} — ${names[1]} : ${full.format(d.b)} €`}</title>
-              </rect>
-              <text
-                x={cx}
-                y={H - 8}
-                textAnchor="middle"
-                className="fill-muted-foreground text-[12px] capitalize"
-              >
-                {d.label}
-              </text>
-            </g>
-          )
-        })}
-      </svg>
+                {money(Math.round((cur.a - cur.b) * 100) / 100)}
+              </span>
+            </p>
+          </Tooltip>
+        )}
+      </div>
       <figcaption className="text-muted-foreground mt-1 flex justify-center gap-4 text-xs">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-emerald-500" /> {names[0]}
+          <Swatch className="bg-emerald-500" /> {names[0]}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-red-500" /> {names[1]}
+          <Swatch className="bg-red-500" /> {names[1]}
         </span>
       </figcaption>
       <table className="sr-only">
@@ -152,8 +247,8 @@ export function GroupedBars({
           {data.map((d) => (
             <tr key={d.label}>
               <td>{d.label}</td>
-              <td>{full.format(d.a)} €</td>
-              <td>{full.format(d.b)} €</td>
+              <td>{money(d.a)}</td>
+              <td>{money(d.b)}</td>
             </tr>
           ))}
         </tbody>
@@ -164,19 +259,23 @@ export function GroupedBars({
 
 export type PointDatum = { label: string; value: number }
 
-/** Courbe avec aire (ex. évolution du solde). */
+/** Courbe avec aire (ex. évolution du solde) ; survol = repère vertical + valeur du mois. */
 export function AreaLine({
   data,
   title,
+  currency,
   width = DEFAULT_WIDTH,
   className,
 }: {
   data: PointDatum[]
   title: string
+  currency: string
   /** largeur du viewBox ≈ largeur d'affichage en pixels */
   width?: number
   className?: string
 }) {
+  const [active, setActive] = useState<number | null>(null)
+  const money = (n: number) => formatMoney(n, currency)
   const plotW = width - PAD.left - PAD.right
   const values = data.map((d) => d.value)
   const frame = niceScale(Math.min(...values, 0), Math.max(...values, 0))
@@ -187,47 +286,82 @@ export function AreaLine({
     .join(" ")
   const base = yOf(frame, Math.max(frame.lo, 0))
   const area = `${line} L${pts.at(-1)!.x.toFixed(1)},${base} L${pts[0].x.toFixed(1)},${base} Z`
+  const hit = data.length > 1 ? step : plotW
+  const cur = active === null ? null : pts[active]
   return (
     <figure className={className}>
-      <svg
-        viewBox={`0 0 ${width} ${H}`}
-        role="img"
-        aria-label={title}
-        className="h-auto w-full"
-        preserveAspectRatio="xMidYMid meet"
-      >
-        <Grid frame={frame} width={width} />
-        <path d={area} className="fill-primary/15" />
-        <path
-          d={line}
-          fill="none"
-          className="stroke-primary"
-          strokeWidth={2.5}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-        {pts.map((p) => (
-          <g key={p.d.label}>
-            <circle
-              cx={p.x}
-              cy={p.y}
-              r={3.5}
-              className="fill-background stroke-primary"
-              strokeWidth={2}
-            >
-              <title>{`${p.d.label} : ${full.format(p.d.value)} €`}</title>
-            </circle>
-            <text
-              x={p.x}
-              y={H - 8}
-              textAnchor="middle"
-              className="fill-muted-foreground text-[12px] capitalize"
-            >
-              {p.d.label}
-            </text>
-          </g>
-        ))}
-      </svg>
+      <div className="relative" onPointerLeave={() => setActive(null)}>
+        <svg
+          viewBox={`0 0 ${width} ${H}`}
+          role="img"
+          aria-label={title}
+          className="h-auto w-full"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <Grid frame={frame} width={width} />
+          <path d={area} className="fill-primary/15" />
+          <path
+            d={line}
+            fill="none"
+            className="stroke-primary"
+            strokeWidth={2.5}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+          {cur && (
+            <line
+              x1={cur.x}
+              x2={cur.x}
+              y1={PAD.top}
+              y2={PAD.top + PLOT_H}
+              className="stroke-muted-foreground/50"
+              strokeDasharray="4 4"
+            />
+          )}
+          {pts.map((p, i) => (
+            <g key={p.d.label}>
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r={active === i ? 6 : 3.5}
+                className="fill-background stroke-primary transition-[r]"
+                strokeWidth={2}
+              />
+              <text
+                x={p.x}
+                y={H - 8}
+                textAnchor="middle"
+                className={cn(
+                  "fill-muted-foreground text-[12px] capitalize",
+                  active === i && "fill-foreground font-medium",
+                )}
+              >
+                {p.d.label}
+              </text>
+              <rect
+                x={p.x - hit / 2}
+                y={0}
+                width={hit}
+                height={H}
+                fill="transparent"
+                tabIndex={0}
+                role="presentation"
+                className="cursor-pointer outline-none"
+                onPointerEnter={() => setActive(i)}
+                onPointerDown={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onBlur={() => setActive(null)}
+              />
+            </g>
+          ))}
+        </svg>
+        {cur && (
+          <Tooltip x={(cur.x / width) * 100} y={(cur.y / H) * 100}>
+            <p className="mb-0.5 font-medium capitalize">{cur.d.label}</p>
+            <p className="font-medium tabular-nums">{money(cur.d.value)}</p>
+          </Tooltip>
+        )}
+      </div>
       <table className="sr-only">
         <caption>{title}</caption>
         <thead>
@@ -240,7 +374,7 @@ export function AreaLine({
           {data.map((d) => (
             <tr key={d.label}>
               <td>{d.label}</td>
-              <td>{full.format(d.value)} €</td>
+              <td>{money(d.value)}</td>
             </tr>
           ))}
         </tbody>
@@ -251,21 +385,33 @@ export function AreaLine({
 
 export type ShareDatum = { id: string; label: string; value: number; color: string; share: number }
 
-/** Barres horizontales avec part du total (ex. dépenses par catégorie). */
+/** Barres horizontales avec part du total (ex. dépenses par catégorie) ; survol = ligne mise en avant. */
 export function ShareBars({
   data,
-  format,
+  currency,
   className,
 }: {
   data: ShareDatum[]
-  format: (n: number) => string
+  currency: string
   className?: string
 }) {
+  const [active, setActive] = useState<string | null>(null)
   const max = Math.max(...data.map((d) => d.value), 1)
   return (
-    <ul className={cn("grid gap-3", className)}>
+    <ul className={cn("grid gap-1", className)} onPointerLeave={() => setActive(null)}>
       {data.map((d) => (
-        <li key={d.id} className="grid gap-1.5 text-sm">
+        <li
+          key={d.id}
+          tabIndex={0}
+          className={cn(
+            "grid gap-1.5 rounded-lg px-2 py-1.5 text-sm outline-none transition",
+            active === d.id && "bg-muted/60",
+            active !== null && active !== d.id && "opacity-50",
+          )}
+          onPointerEnter={() => setActive(d.id)}
+          onFocus={() => setActive(d.id)}
+          onBlur={() => setActive(null)}
+        >
           <div className="flex items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-2">
               <span
@@ -276,7 +422,7 @@ export function ShareBars({
               <span className="truncate">{d.label}</span>
             </span>
             <span className="text-muted-foreground shrink-0 tabular-nums">
-              {format(d.value)} · {Math.round(d.share * 100)} %
+              {formatMoney(d.value, currency)} · {Math.round(d.share * 100)} %
             </span>
           </div>
           <div
@@ -285,7 +431,7 @@ export function ShareBars({
             aria-label={`${d.label} : ${Math.round(d.share * 100)} % des dépenses`}
           >
             <div
-              className="h-full rounded-full"
+              className="h-full rounded-full transition-[width]"
               style={{ width: `${(d.value / max) * 100}%`, backgroundColor: d.color }}
             />
           </div>
@@ -297,22 +443,24 @@ export function ShareBars({
 
 export type DonutDatum = { id: string; label: string; value: number; color: string }
 
-/** Anneau avec total au centre et légende (ex. dépenses par catégorie). */
+/** Anneau avec total au centre et légende ; survol d'un segment ou d'une ligne = détail au centre. */
 export function DonutChart({
   data,
   total,
   centerLabel,
   title,
-  format,
+  currency,
   className,
 }: {
   data: DonutDatum[]
   total: number
   centerLabel: string
   title: string
-  format: (n: number) => string
+  currency: string
   className?: string
 }) {
+  const [active, setActive] = useState<string | null>(null)
+  const money = (n: number) => formatMoney(n, currency)
   const R = 62
   const C = 2 * Math.PI * R
   const sum = data.reduce((s, d) => s + d.value, 0) || 1
@@ -321,9 +469,10 @@ export function DonutChart({
   const starts = data.map((_, i) =>
     data.slice(0, i).reduce((acc, d) => acc + (d.value / sum) * C, 0),
   )
+  const cur = data.find((d) => d.id === active)
   return (
     <figure className={cn("grid items-center gap-5 sm:grid-cols-[auto_1fr]", className)}>
-      <div className="relative mx-auto size-44">
+      <div className="relative mx-auto size-44" onPointerLeave={() => setActive(null)}>
         <svg viewBox="0 0 160 160" className="size-full -rotate-90" role="img" aria-label={title}>
           <circle cx="80" cy="80" r={R} fill="none" strokeWidth="20" className="stroke-muted" />
           {data.map((d, i) => {
@@ -335,26 +484,43 @@ export function DonutChart({
                 cy="80"
                 r={R}
                 fill="none"
-                strokeWidth="20"
+                strokeWidth={active === d.id ? 26 : 20}
                 stroke={d.color}
                 strokeDasharray={`${Math.max(0, len - GAP)} ${C}`}
                 strokeDashoffset={-starts[i]}
-              >
-                <title>{`${d.label} : ${format(d.value)} (${Math.round((d.value / sum) * 100)} %)`}</title>
-              </circle>
+                className="cursor-pointer transition-[stroke-width,opacity]"
+                style={{ opacity: active && active !== d.id ? 0.35 : 1 }}
+                onPointerEnter={() => setActive(d.id)}
+                onPointerDown={() => setActive(d.id)}
+              />
             )
           })}
         </svg>
-        <div className="absolute inset-0 grid place-content-center text-center leading-tight">
-          <span className="text-xl font-semibold tabular-nums">{format(total)}</span>
-          <span className="text-muted-foreground text-xs">{centerLabel}</span>
+        <div className="pointer-events-none absolute inset-0 grid place-content-center px-6 text-center leading-tight">
+          <span className="text-xl font-semibold tabular-nums">
+            {money(cur ? cur.value : total)}
+          </span>
+          <span className="text-muted-foreground max-w-24 truncate text-xs">
+            {cur ? `${cur.label} · ${Math.round((cur.value / sum) * 100)} %` : centerLabel}
+          </span>
         </div>
       </div>
-      <figcaption className="w-full">
+      <figcaption className="w-full" onPointerLeave={() => setActive(null)}>
         {/* grille commune : noms à gauche, montants et pourcentages alignés à droite sur toutes les lignes */}
-        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-2.5 text-sm">
+        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-1 text-sm">
           {data.map((d) => (
-            <li key={d.id} className="col-span-3 grid grid-cols-subgrid items-center">
+            <li
+              key={d.id}
+              tabIndex={0}
+              className={cn(
+                "col-span-3 grid cursor-default grid-cols-subgrid items-center rounded-md px-1.5 py-1 outline-none transition",
+                active === d.id && "bg-muted/60",
+                active && active !== d.id && "opacity-50",
+              )}
+              onPointerEnter={() => setActive(d.id)}
+              onFocus={() => setActive(d.id)}
+              onBlur={() => setActive(null)}
+            >
               <span className="flex min-w-0 items-center gap-2">
                 <span
                   className="size-2.5 shrink-0 rounded-full"
@@ -363,7 +529,7 @@ export function DonutChart({
                 />
                 <span className="truncate">{d.label}</span>
               </span>
-              <span className="text-right font-medium tabular-nums">{format(d.value)}</span>
+              <span className="text-right font-medium tabular-nums">{money(d.value)}</span>
               <span className="text-muted-foreground min-w-10 text-right tabular-nums">
                 {Math.round((d.value / sum) * 100)} %
               </span>
@@ -375,9 +541,11 @@ export function DonutChart({
   )
 }
 
-/** Mini-courbe sans axes pour donner la tendance d'un coup d'œil. */
+/** Mini-courbe sans axes ; survol = point et valeur du mois sous le curseur. */
 export function Sparkline({
   values,
+  labels,
+  currency,
   title,
   className,
   strokeClass = "stroke-primary",
@@ -385,12 +553,16 @@ export function Sparkline({
   dotClass = "fill-primary",
 }: {
   values: number[]
+  /** libellé de chaque valeur (ex. mois), même longueur que `values` */
+  labels?: string[]
+  currency?: string
   title: string
   className?: string
   strokeClass?: string
   fillClass?: string
   dotClass?: string
 }) {
+  const [active, setActive] = useState<number | null>(null)
   const W = 240
   const Hh = 72
   const pad = 6
@@ -405,30 +577,55 @@ export function Sparkline({
   const line = pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")
   const area = `${line} L${pts.at(-1)!.x.toFixed(1)},${Hh} L${pts[0].x.toFixed(1)},${Hh} Z`
   const last = pts.at(-1)!
+  const shown = active === null ? last : pts[active]
+  const interactive = currency !== undefined
   return (
-    <svg
-      viewBox={`0 0 ${W} ${Hh}`}
-      role="img"
-      aria-label={title}
-      className={cn("h-auto w-full", className)}
+    <div
+      className={cn("relative", className)}
+      onPointerLeave={() => setActive(null)}
+      onPointerMove={(e) => {
+        if (!interactive || pts.length < 2) return
+        const r = e.currentTarget.getBoundingClientRect()
+        const x = ((e.clientX - r.left) / r.width) * W
+        setActive(Math.min(pts.length - 1, Math.max(0, Math.round((x - pad) / step))))
+      }}
     >
-      <path d={area} className={fillClass} />
-      <path
-        d={line}
-        fill="none"
-        className={strokeClass}
-        strokeWidth={2.5}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-      <circle
-        cx={last.x}
-        cy={last.y}
-        r={4}
-        className={cn(dotClass, "stroke-background")}
-        strokeWidth={2}
-      />
-    </svg>
+      <svg viewBox={`0 0 ${W} ${Hh}`} role="img" aria-label={title} className="h-auto w-full">
+        <path d={area} className={fillClass} />
+        <path
+          d={line}
+          fill="none"
+          className={strokeClass}
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        {active !== null && (
+          <line
+            x1={shown.x}
+            x2={shown.x}
+            y1={0}
+            y2={Hh}
+            className="stroke-muted-foreground/40"
+            strokeDasharray="3 3"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+        <circle
+          cx={shown.x}
+          cy={shown.y}
+          r={active === null ? 4 : 5}
+          className={cn(dotClass, "stroke-background")}
+          strokeWidth={2}
+        />
+      </svg>
+      {interactive && active !== null && (
+        <Tooltip x={(shown.x / W) * 100} y={(shown.y / Hh) * 100}>
+          {labels?.[active] && <p className="mb-0.5 font-medium capitalize">{labels[active]}</p>}
+          <p className="font-medium tabular-nums">{formatMoney(values[active], currency)}</p>
+        </Tooltip>
+      )}
+    </div>
   )
 }
