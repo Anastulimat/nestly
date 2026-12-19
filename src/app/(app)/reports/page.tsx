@@ -250,7 +250,6 @@ export default async function ReportsPage({
         </CardHeader>
         <CardContent>
           <GroupedBars
-            width={900}
             currency={cur}
             title={`Revenus et dépenses mensuels, ${period.label}`}
             names={["Revenus", "Dépenses"]}
@@ -300,7 +299,6 @@ export default async function ReportsPage({
         </CardHeader>
         <CardContent>
           <DailyBars
-            width={900}
             currency={cur}
             title={`Dépenses par jour, ${monthLabel(dailyMonth)}`}
             data={dailyExpenses.map((d) => ({

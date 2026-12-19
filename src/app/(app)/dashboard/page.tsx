@@ -509,7 +509,6 @@ export default async function DashboardPage({
               </CardHeader>
               <CardContent className="flex flex-1 items-center">
                 <GroupedBars
-                  width={520}
                   currency={cur}
                   className="w-full"
                   title="Revenus et dépenses des 6 derniers mois"

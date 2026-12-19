@@ -57,7 +57,6 @@ export function SavingsOverview({
         </CardHeader>
         <CardContent>
           <AreaLine
-            width={520}
             currency={currency}
             unit="percent"
             title="Taux d'épargne mensuel, 12 derniers mois"
@@ -96,7 +95,6 @@ export function SavingsOverview({
           </CardHeader>
           <CardContent>
             <AreaLine
-              width={520}
               currency={currency}
               title="Solde de l'épargne, 12 derniers mois"
               data={balances}

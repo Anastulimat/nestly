@@ -7,7 +7,7 @@
  * Les montants sont formatés ici à partir d'un code devise (une fonction ne peut pas être passée
  * d'un composant serveur à un composant client).
  */
-import { useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { CategoryChip } from "@/lib/category-icons"
 import { formatMoney } from "@/lib/money"
 import { moneyNode } from "@/components/money"
@@ -33,11 +33,32 @@ function niceScale(min: number, max: number, ticks = 4) {
   return { lo, hi, values }
 }
 
-/** Largeur du `viewBox` par défaut : à ajuster à la largeur réelle d'affichage pour garder des textes lisibles. */
+/** Largeur du `viewBox` avant la première mesure (rendu serveur). */
 const DEFAULT_WIDTH = 560
+const MIN_WIDTH = 280
 const H = 240
 const PAD = { top: 12, right: 12, bottom: 28, left: 48 }
 const PLOT_H = H - PAD.top - PAD.bottom
+
+/**
+ * Mesure la largeur réelle du conteneur et la renvoie comme largeur du `viewBox` : le SVG est alors
+ * affiché à l'échelle 1:1, donc le texte des axes garde la même taille (en pixels) sur petit comme sur grand écran.
+ * `fixed` force une largeur (comportement d'origine).
+ */
+function useChartWidth(fixed?: number) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [measured, setMeasured] = useState(DEFAULT_WIDTH)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || fixed) return
+    const update = () => setMeasured(Math.max(MIN_WIDTH, Math.round(el.clientWidth)))
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [fixed])
+  return [ref, fixed ?? measured] as const
+}
 
 type Frame = { lo: number; hi: number; values: number[] }
 const yOf = (f: Frame, v: number) => PAD.top + PLOT_H - ((v - f.lo) / (f.hi - f.lo)) * PLOT_H
@@ -113,7 +134,7 @@ export function GroupedBars({
   names,
   title,
   currency,
-  width = DEFAULT_WIDTH,
+  width: widthProp,
   className,
 }: {
   data: BarDatum[]
@@ -124,6 +145,7 @@ export function GroupedBars({
   width?: number
   className?: string
 }) {
+  const [boxRef, width] = useChartWidth(widthProp)
   const [active, setActive] = useState<number | null>(null)
   const moneyEl = (n: number) => moneyNode(n, currency)
   const plotW = width - PAD.left - PAD.right
@@ -134,7 +156,7 @@ export function GroupedBars({
   const cur = active === null ? null : data[active]
   return (
     <figure className={className}>
-      <div className="relative" onPointerLeave={() => setActive(null)}>
+      <div ref={boxRef} className="relative" onPointerLeave={() => setActive(null)}>
         <svg
           viewBox={`0 0 ${width} ${H}`}
           role="img"
@@ -276,7 +298,7 @@ export function DailyBars({
   data,
   title,
   currency,
-  width = DEFAULT_WIDTH,
+  width: widthProp,
   className,
 }: {
   data: DayDatum[]
@@ -286,6 +308,7 @@ export function DailyBars({
   width?: number
   className?: string
 }) {
+  const [boxRef, width] = useChartWidth(widthProp)
   const [active, setActive] = useState<number | null>(null)
   const moneyEl = (n: number) => moneyNode(n, currency)
   const plotW = width - PAD.left - PAD.right
@@ -301,7 +324,7 @@ export function DailyBars({
   const cur = active === null ? null : data[active]
   return (
     <figure className={className}>
-      <div className="relative" onPointerLeave={() => setActive(null)}>
+      <div ref={boxRef} className="relative" onPointerLeave={() => setActive(null)}>
         <svg
           viewBox={`0 0 ${width} ${H}`}
           role="img"
@@ -433,7 +456,7 @@ export function AreaLine({
   title,
   currency,
   unit = "currency",
-  width = DEFAULT_WIDTH,
+  width: widthProp,
   className,
 }: {
   data: PointDatum[]
@@ -445,6 +468,7 @@ export function AreaLine({
   width?: number
   className?: string
 }) {
+  const [boxRef, width] = useChartWidth(widthProp)
   const [active, setActive] = useState<number | null>(null)
   const percent = unit === "percent"
   const money = (n: number) => (percent ? `${Math.round(n * 10) / 10} %` : formatMoney(n, currency))
@@ -463,7 +487,7 @@ export function AreaLine({
   const cur = active === null ? null : pts[active]
   return (
     <figure className={className}>
-      <div className="relative" onPointerLeave={() => setActive(null)}>
+      <div ref={boxRef} className="relative" onPointerLeave={() => setActive(null)}>
         <svg
           viewBox={`0 0 ${width} ${H}`}
           role="img"
