@@ -48,7 +48,7 @@ export function SelectInput({
         aria-invalid={invalid || undefined}
         aria-label={props["aria-label"]}
         className={cn(
-          "bg-background hover:border-ring/60 data-popup-open:border-ring data-popup-open:ring-ring/30 h-9 w-full cursor-pointer px-3 data-popup-open:ring-3",
+          "bg-background hover:border-ring/60 data-popup-open:border-ring data-popup-open:ring-ring/30 h-9 w-full min-w-0 cursor-pointer px-3 data-popup-open:ring-3",
           className,
         )}
       >
@@ -59,7 +59,7 @@ export function SelectInput({
             return (
               <span
                 className={cn(
-                  "flex items-center gap-2 truncate",
+                  "flex min-w-0 items-center gap-2 truncate",
                   o.muted && "text-muted-foreground",
                 )}
               >

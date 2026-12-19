@@ -242,7 +242,8 @@ export function TransactionDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger && <DialogTrigger render={trigger} />}
-      <DialogContent>
+      {/* un peu plus large que les autres dialogues : « Autres dépenses » doit tenir dans la liste Catégorie */}
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {transaction ? "Modifier la transaction" : "Nouvelle transaction"}
