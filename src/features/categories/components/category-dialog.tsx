@@ -16,7 +16,7 @@ import { IconPicker } from "@/components/icon-picker"
 import { ColorSwatches } from "@/components/color-swatches"
 import { Field, FormStatus } from "@/components/form-field"
 import type { ActionState } from "@/lib/action"
-import { CATEGORY_COLORS, CATEGORY_ICONS } from "@/lib/category-icons"
+import { CATEGORY_COLORS } from "@/lib/category-icons"
 import { cn } from "@/lib/utils"
 import { createCategoryAction, updateCategoryAction } from "../actions"
 
@@ -40,9 +40,7 @@ function CategoryForm({ category, onDone }: { category?: EditableCategory; onDon
     return r
   }, undefined)
   const [type, setType] = useState(category?.type ?? "EXPENSE")
-  const [icon, setIcon] = useState(
-    category?.icon && category.icon in CATEGORY_ICONS ? category.icon : "tag",
-  )
+  const [icon, setIcon] = useState(category?.icon || "tag")
   const [color, setColor] = useState(category?.color ?? CATEGORY_COLORS[0])
 
   return (

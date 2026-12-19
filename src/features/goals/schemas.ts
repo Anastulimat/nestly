@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { CATEGORY_ICONS } from "@/lib/category-icons"
+import { iconSchema } from "@/lib/icon-value"
 import { moneyInput } from "@/lib/money"
 
 export const goalSchema = z.object({
@@ -11,7 +11,7 @@ export const goalSchema = z.object({
     .optional()
     .transform((v) => v || undefined)
     .pipe(z.iso.date("Date invalide").optional()),
-  icon: z.enum(Object.keys(CATEGORY_ICONS) as [string, ...string[]]),
+  icon: iconSchema,
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Couleur invalide"),
   // « none » = aucun compte lié
   accountId: z

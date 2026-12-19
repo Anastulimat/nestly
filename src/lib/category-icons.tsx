@@ -36,6 +36,8 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react"
+import { LucideByName } from "@/components/lucide-lazy"
+import { isEmoji, LUCIDE_PREFIX } from "./icon-format"
 
 export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   home: Home,
@@ -96,6 +98,31 @@ export const COLOR_NAMES: Record<string, string> = {
 
 export const CATEGORY_COLORS = Object.keys(COLOR_NAMES)
 
+type Resolved =
+  | { kind: "core"; Icon: LucideIcon }
+  | { kind: "lucide"; name: string }
+  | { kind: "emoji"; text: string }
+
+/** Interprète la valeur `icon` (voir icon-format.ts) ; icône « tag » si elle est vide ou inconnue. */
+function resolveIcon(name?: string | null): Resolved {
+  if (name && name in CATEGORY_ICONS) return { kind: "core", Icon: CATEGORY_ICONS[name] }
+  if (name?.startsWith(LUCIDE_PREFIX))
+    return { kind: "lucide", name: name.slice(LUCIDE_PREFIX.length) }
+  if (name && isEmoji(name)) return { kind: "emoji", text: name }
+  return { kind: "core", Icon: Tag }
+}
+
+function IconGlyph({ name, className }: { name?: string | null; className: string }) {
+  const r = resolveIcon(name)
+  if (r.kind === "core") return <r.Icon className={className} />
+  if (r.kind === "lucide") return <LucideByName name={r.name} className={className} />
+  return (
+    <span aria-hidden className="leading-none" style={{ fontSize: "1em" }}>
+      {r.text}
+    </span>
+  )
+}
+
 export function CategoryIcon({
   name,
   color,
@@ -105,14 +132,13 @@ export function CategoryIcon({
   color?: string | null
   className?: string
 }) {
-  const Icon = (name && CATEGORY_ICONS[name]) || Tag
   const tint = color ?? "#64748b"
   return (
     <span
       className={className ?? "flex size-8 shrink-0 items-center justify-center rounded-lg"}
       style={{ backgroundColor: `${tint}22`, color: tint }}
     >
-      <Icon className="size-4" />
+      <IconGlyph name={name} className="size-4" />
     </span>
   )
 }
@@ -129,7 +155,6 @@ export function CategoryChip({
   color?: string | null
   className?: string
 }) {
-  const Icon = (icon && CATEGORY_ICONS[icon]) || Tag
   const tint = color ?? "#64748b"
   return (
     <span
@@ -139,7 +164,7 @@ export function CategoryChip({
         color: `color-mix(in oklab, ${tint} 60%, var(--foreground))`,
       }}
     >
-      <Icon className="size-3.5 shrink-0" />
+      <IconGlyph name={icon} className="size-3.5 shrink-0" />
       <span className="truncate">{name}</span>
     </span>
   )
