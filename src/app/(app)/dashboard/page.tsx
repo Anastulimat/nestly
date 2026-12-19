@@ -314,7 +314,7 @@ export default async function DashboardPage({
                   href="/accounts"
                   className="bg-card hover:border-primary/40 grid content-between gap-4 rounded-2xl border p-5 transition-colors"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
                       <span
                         className={cn(
@@ -383,7 +383,7 @@ export default async function DashboardPage({
                 href="/reports"
                 className="bg-card hover:border-primary/40 grid content-between gap-4 rounded-2xl border p-5 transition-colors"
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <span
                       className={cn(
