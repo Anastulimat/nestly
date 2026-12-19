@@ -2,12 +2,12 @@
 
 Application web de gestion de budget pour un foyer : comptes, transactions, budgets, objectifs, dettes, règles récurrentes, catégorisation automatique et rapports. Un foyer peut avoir plusieurs membres avec des rôles (Administrateur, Membre, Lecture seule).
 
-**Stack :** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Prisma 7 · PostgreSQL 16
+**Stack :** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Prisma 7 · PostgreSQL ([Neon](https://neon.tech))
 
 ## Prérequis
 
 - [Node.js](https://nodejs.org) 20 ou plus récent (avec npm)
-- Une base PostgreSQL : un compte gratuit [Neon](https://neon.tech) (recommandé) ou [Docker](https://www.docker.com) pour la lancer en local
+- Un compte gratuit [Neon](https://neon.tech) (base PostgreSQL managée) et la CLI : `npm i -g neon@latest`
 - [Git](https://git-scm.com)
 
 ## Installation
@@ -28,29 +28,39 @@ Ouvrez ensuite `.env` et adaptez les valeurs :
 
 | Variable | Rôle |
 | --- | --- |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Identifiants de la base créée par Docker |
-| `DATABASE_URL` | URL de connexion de l'application. Avec Docker : reprend les identifiants ci-dessus (port `5433`). Avec Neon : l'URL « pooled » |
-| `DIRECT_URL` | Neon uniquement : URL directe (sans `-pooler`), utilisée pour les migrations. Absente avec Docker |
+| `DATABASE_URL` | URL de connexion de l'application : l'URL Neon « pooled » (hôte avec `-pooler`) |
+| `DATABASE_URL_UNPOOLED` | URL Neon directe (sans `-pooler`), utilisée pour les migrations (`DIRECT_URL` est aussi accepté) |
 | `AUTH_SECRET` | Secret de signature des sessions. Générez-en un : `openssl rand -base64 32` |
 | `APP_URL` | URL publique de l'application (`http://localhost:3000` en local) |
 | `CRON_SECRET` | Facultatif : protège le déclencheur planifié `POST /api/cron/recurring` |
 
-> Changez `change-me` dans `POSTGRES_PASSWORD` **et** dans `DATABASE_URL` avant le premier lancement de la base. Ne commitez jamais `.env`.
+> Ne commitez jamais `.env`.
+
+### Base de données : branches Neon
+
+Chaque branche Neon est une copie de la base avec ses propres URL. Le projet utilise deux branches :
+
+- `production` : la base réelle, utilisée par l'application déployée.
+- `dev` : votre base de développement, à pointer dans le `.env` local.
+
+```bash
+neon init                      # lie le dépôt à votre projet Neon (crée neon.ts)
+neon checkout dev --create     # crée la branche « dev » à partir de « production »
+neon env pull                  # écrit DATABASE_URL et DATABASE_URL_UNPOOLED dans .env
+```
+
+Vérifiez ensuite que l'hôte dans `.env` est bien celui de la branche `dev` (la variable `NEON_BRANCH` doit valoir `dev`) : une migration ou un seed lancé en local ne doit jamais toucher `production`. Les branches créées automatiquement expirent après 7 jours (voir `neon.ts`).
 
 ## Lancer le projet
 
 ```bash
-# 4. Démarrer PostgreSQL en local (conteneur « nestly-db », port 5433).
-#    Inutile si vous utilisez Neon : renseignez simplement DATABASE_URL et DIRECT_URL dans .env
-docker compose up -d
-
-# 5. Appliquer les migrations de la base
+# 4. Appliquer les migrations sur votre branche Neon de développement
 npm run db:migrate
 
-# 6. (Facultatif) Charger des données de démonstration
+# 5. (Facultatif) Charger des données de démonstration
 npm run db:seed
 
-# 7. Démarrer le serveur de développement
+# 6. Démarrer le serveur de développement
 npm run dev
 ```
 
@@ -86,9 +96,24 @@ npm test
 
 Les tests unitaires ([Vitest](https://vitest.dev)) couvrent les calculs et règles qui ne dépendent pas de la base : amortissement des crédits, récurrences, projection des objectifs, règles de catégorisation, analyse des CSV bancaires, périodes de rapport et schémas de validation. Ils sont placés à côté du code (`*.test.ts`). La CI GitHub (`.github/workflows/ci.yml`) lance typage, lint, tests et build à chaque push.
 
-## Déploiement gratuit (Render + Neon)
+## Déploiement gratuit (Vercel + Neon)
 
-L'application tourne sur [Render](https://render.com) (offre gratuite) avec une base PostgreSQL [Neon](https://neon.tech) (offre gratuite). Neon plutôt que la base gratuite de Render, qui expire au bout de 30 jours.
+1. Poussez le dépôt sur GitHub, puis *Add New → Project* sur [Vercel](https://vercel.com) et importez-le. Vercel détecte Next.js et utilise le script `vercel-build`, qui applique les migrations (`prisma migrate deploy`) avant le build.
+2. Ajoutez les variables d'environnement. Le plus simple : installer l'intégration Neon du projet Vercel, qui renseigne `DATABASE_URL` et `DATABASE_URL_UNPOOLED`. Sinon, saisissez-les à la main.
+
+   | Variable | Production | Preview |
+   | --- | --- | --- |
+   | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | branche Neon `production` | branche Neon `dev` (**jamais** `production` : chaque build migre la base) |
+   | `AUTH_SECRET` | `openssl rand -base64 32` | un autre secret |
+   | `CRON_SECRET` | `openssl rand -base64 32` (16 caractères minimum) | inutile |
+   | `APP_URL` | `https://<projet>.vercel.app` | l'URL de production |
+
+3. Les transactions récurrentes sont créées par un cron déclaré dans [vercel.json](vercel.json) (tous les jours à 5 h UTC, région `fra1`). Vercel appelle `GET /api/cron/recurring` avec `Authorization: Bearer <CRON_SECRET>`. Le plan gratuit limite les crons à une exécution par jour.
+4. Vérifiez `https://<projet>.vercel.app/api/health` (réponse `{"status":"ok"}`), puis créez votre compte depuis la page d'inscription.
+
+## Alternative : Render + Neon
+
+L'application peut aussi tourner sur [Render](https://render.com) (offre gratuite) avec une base PostgreSQL [Neon](https://neon.tech) (offre gratuite). Neon plutôt que la base gratuite de Render, qui expire au bout de 30 jours.
 
 **1. Créer la base (Neon)**
 
@@ -115,11 +140,11 @@ Render n'a pas de tâches planifiées gratuites. Le workflow [recurring.yml](.gi
 
 ## Dépannage
 
-- **Erreur de connexion à la base** : vérifiez que le conteneur tourne (`docker compose ps`) et que `DATABASE_URL` correspond aux identifiants et au port `5433`.
+- **Erreur de connexion à la base** : vérifiez `DATABASE_URL` dans `.env` (URL de la branche Neon, avec `?sslmode=require`) et votre connexion internet. Après une période d'inactivité, Neon réveille la base : le premier essai peut échouer ou être lent, réessayez.
 - **Client Prisma introuvable** : relancez `npm install` (ou `npx prisma generate`).
-- **Changement de mot de passe PostgreSQL sans effet** : le mot de passe est fixé à la première création du volume. Réinitialisez avec `docker compose down -v` (⚠️ supprime les données), puis `docker compose up -d`.
-- **Erreur de migration sur Neon** : vérifiez que `DIRECT_URL` est bien l'URL **sans** `-pooler`.
-- **Port 3000 ou 5433 déjà utilisé** : arrêtez le service concerné ou modifiez le port.
+- **Erreur de migration sur Neon** : vérifiez que `DATABASE_URL_UNPOOLED` est bien l'URL **sans** `-pooler`.
+- **`datasource.url is required` au build Vercel** : aucune URL de base n'est définie pour cet environnement (Production ou Preview) dans *Settings → Environment Variables*.
+- **Port 3000 déjà utilisé** : arrêtez le service concerné ou modifiez le port.
 
 ## Documentation
 

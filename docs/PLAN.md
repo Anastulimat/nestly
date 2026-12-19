@@ -2,7 +2,7 @@
 
 Application Next.js de suivi du budget, des dépenses, des comptes et de la situation financière de la famille.
 
-**Stack :** Next.js 16 (App Router, TypeScript) · Tailwind 4 · shadcn/ui · PostgreSQL 16 (Docker) · Prisma 7.10.1 · sessions JWT (`jose`) + argon2 · Zod
+**Stack :** Next.js 16 (App Router, TypeScript) · Tailwind 4 · shadcn/ui · PostgreSQL (Neon) · Prisma 7.10.1 · sessions JWT (`jose`) + argon2 · Zod
 
 **Légende :** ✅ fait · ⬜ à faire
 
@@ -142,7 +142,6 @@ Démo visible après les étapes 4 (faite), 6 (faite) et 11.
 ## Lancer le projet
 
 ```
-docker compose up -d
 npm run dev
 npm run db:seed   # données de démo (dev uniquement)
 ```
