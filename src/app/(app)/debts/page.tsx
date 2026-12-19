@@ -13,7 +13,7 @@ import { DebtDialog } from "@/features/debts/components/debt-dialog"
 import { PaymentDialog } from "@/features/debts/components/payment-dialog"
 import { getNetWorth } from "@/features/debts/queries"
 import { db } from "@/lib/db"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { canWrite } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
@@ -60,16 +60,14 @@ export default async function DebtsPage() {
         <Card>
           <CardHeader>
             <CardDescription>Actifs (comptes)</CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {formatMoney(worth.assets, cur)}
-            </CardTitle>
+            <CardTitle className="text-2xl tabular-nums">{moneyNode(worth.assets, cur)}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
             <CardDescription>Dettes restantes</CardDescription>
             <CardTitle className="text-2xl text-red-600 tabular-nums dark:text-red-400">
-              {formatMoney(worth.liabilities, cur)}
+              {moneyNode(worth.liabilities, cur)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -86,7 +84,7 @@ export default async function DebtsPage() {
                   : "text-emerald-600 dark:text-emerald-400",
               )}
             >
-              {formatMoney(worth.netWorth, cur)}
+              {moneyNode(worth.netWorth, cur)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -135,13 +133,13 @@ export default async function DebtsPage() {
                 <CardContent className="grid gap-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-xl font-semibold tabular-nums">
-                      {formatMoney(d.remaining, cur)}
+                      {moneyNode(d.remaining, cur)}
                       <span className="text-muted-foreground ml-1 text-sm font-normal">
                         restants
                       </span>
                     </span>
                     <span className="text-muted-foreground text-sm tabular-nums">
-                      sur {formatMoney(d.principal, cur)}
+                      sur {moneyNode(d.principal, cur)}
                     </span>
                   </div>
                   <Progress
@@ -154,7 +152,7 @@ export default async function DebtsPage() {
                     <li className="flex items-start gap-2">
                       <Banknote className="mt-0.5 size-4 shrink-0" />
                       <span>
-                        {formatMoney(d.monthlyPayment, cur)} / mois · {d.interestRate} %
+                        {moneyNode(d.monthlyPayment, cur)} / mois · {d.interestRate} %
                       </span>
                     </li>
                     {!d.closed && d.endDate && (

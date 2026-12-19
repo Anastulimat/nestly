@@ -37,7 +37,7 @@ import { TransactionDialog } from "@/features/transactions/components/transactio
 import { getTransactionsPage, PAGE_SIZE, parseFilters } from "@/features/transactions/queries"
 import { CategoryChip } from "@/lib/category-icons"
 import { db } from "@/lib/db"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { canWrite } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
@@ -182,7 +182,7 @@ export default async function TransactionsPage({
             <CardDescription>Revenus</CardDescription>
             <CardTitle className="text-2xl text-emerald-600 tabular-nums dark:text-emerald-400">
               {page.income > 0 && "+"}
-              {formatMoney(page.income, cur)}
+              {moneyNode(page.income, cur)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -191,7 +191,7 @@ export default async function TransactionsPage({
             <CardDescription>Dépenses</CardDescription>
             <CardTitle className="text-2xl text-red-600 tabular-nums dark:text-red-400">
               {page.expense > 0 && "−"}
-              {formatMoney(page.expense, cur)}
+              {moneyNode(page.expense, cur)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -204,7 +204,7 @@ export default async function TransactionsPage({
                 page.income - page.expense < 0 && "text-destructive",
               )}
             >
-              {formatMoney(page.income - page.expense, cur)}
+              {moneyNode(page.income - page.expense, cur)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -278,9 +278,12 @@ export default async function TransactionsPage({
                               net > 0 && "text-emerald-600 dark:text-emerald-400",
                             )}
                           >
-                            {net === undefined || net === 0
-                              ? null
-                              : `${net > 0 ? "+" : "−"}${formatMoney(Math.abs(net), cur)}`}
+                            {net === undefined || net === 0 ? null : (
+                              <>
+                                {net > 0 ? "+" : "−"}
+                                {moneyNode(Math.abs(net), cur)}
+                              </>
+                            )}
                           </TableCell>
                           {writable && <TableCell />}
                         </TableRow>
@@ -346,7 +349,7 @@ export default async function TransactionsPage({
                           )}
                         >
                           {t.type === "INCOME" ? "+" : transfer ? "" : "−"}
-                          {formatMoney(t.amount, cur)}
+                          {moneyNode(t.amount, cur)}
                         </TableCell>
                         {writable && (
                           <TableCell>

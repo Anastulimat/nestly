@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { cn } from "@/lib/utils"
 import { ACCOUNT_TYPES } from "../constants"
 import type { AccountType } from "@/generated/prisma/client"
@@ -59,7 +59,7 @@ export function AccountCard({
             balance < 0 && "text-destructive",
           )}
         >
-          {formatMoney(balance, currency)}
+          {moneyNode(balance, currency)}
         </span>
         {isShared && ownerName ? (
           <span className="text-muted-foreground text-xs">Créé par {ownerName}</span>

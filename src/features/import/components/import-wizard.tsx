@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { decodeCsvBytes, parseCsv } from "@/lib/csv"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { cn } from "@/lib/utils"
 import { importTransactionsAction, previewImportAction } from "../actions"
 import { buildRows, guessMapping, MAX_ROWS, type Mapping, type ParsedRow } from "../mapping"
@@ -450,7 +450,7 @@ export function ImportWizard({ accounts, currency }: { accounts: Account[]; curr
                         )}
                       >
                         {r.amount > 0 ? "+" : "−"}
-                        {formatMoney(Math.abs(r.amount), currency)}
+                        {moneyNode(Math.abs(r.amount), currency)}
                       </td>
                       <td className="px-3 py-1.5">
                         {r.duplicate ? (
@@ -476,7 +476,7 @@ export function ImportWizard({ accounts, currency }: { accounts: Account[]; curr
                 <strong>{count}</strong> sur {preview.length} sélectionnée{count > 1 ? "s" : ""} ·
                 solde{" "}
                 <span className={cn("tabular-nums", total < 0 && "text-destructive")}>
-                  {formatMoney(total, currency)}
+                  {moneyNode(total, currency)}
                 </span>
               </p>
               <Button disabled={pending || count === 0} onClick={runImport}>

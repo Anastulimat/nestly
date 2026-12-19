@@ -15,7 +15,7 @@ import { DebtDialog } from "@/features/debts/components/debt-dialog"
 import { PaymentDialog } from "@/features/debts/components/payment-dialog"
 import { getDebt } from "@/features/debts/queries"
 import { db } from "@/lib/db"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { canWrite } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
@@ -93,7 +93,7 @@ export default async function DebtPage({ params }: { params: Promise<{ id: strin
           <CardHeader>
             <CardDescription>Capital restant dû</CardDescription>
             <CardTitle className="text-2xl tabular-nums">
-              {formatMoney(debt.remaining, cur)}
+              {moneyNode(debt.remaining, cur)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -101,7 +101,7 @@ export default async function DebtPage({ params }: { params: Promise<{ id: strin
           <CardHeader>
             <CardDescription>Capital remboursé</CardDescription>
             <CardTitle className="text-2xl text-emerald-600 tabular-nums dark:text-emerald-400">
-              {formatMoney(debt.repaidPrincipal, cur)}
+              {moneyNode(debt.repaidPrincipal, cur)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -109,7 +109,7 @@ export default async function DebtPage({ params }: { params: Promise<{ id: strin
           <CardHeader>
             <CardDescription>Intérêts payés</CardDescription>
             <CardTitle className="text-2xl tabular-nums">
-              {formatMoney(debt.interestPaid, cur)}
+              {moneyNode(debt.interestPaid, cur)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -117,7 +117,7 @@ export default async function DebtPage({ params }: { params: Promise<{ id: strin
           <CardHeader>
             <CardDescription>Intérêts totaux prévus</CardDescription>
             <CardTitle className="text-2xl tabular-nums">
-              {formatMoney(debt.totalInterest, cur)}
+              {moneyNode(debt.totalInterest, cur)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -132,14 +132,14 @@ export default async function DebtPage({ params }: { params: Promise<{ id: strin
         />
         <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>
-            {pct} % remboursé · mensualité {formatMoney(debt.monthlyPayment, cur)}
+            {pct} % remboursé · mensualité {moneyNode(debt.monthlyPayment, cur)}
           </span>
           {debt.closed ? (
             <Badge className="bg-emerald-600 font-normal text-white">Soldé</Badge>
           ) : (
             debt.next && (
               <span>
-                Prochaine échéance {fmtDate(debt.next.date)} · {formatMoney(debt.next.payment, cur)}
+                Prochaine échéance {fmtDate(debt.next.date)} · {moneyNode(debt.next.payment, cur)}
               </span>
             )
           )}
@@ -191,11 +191,11 @@ export default async function DebtPage({ params }: { params: Promise<{ id: strin
                         )}
                       </td>
                       <td className="px-3 py-2 text-right font-medium">
-                        {formatMoney(p.amount, cur)}
+                        {moneyNode(p.amount, cur)}
                       </td>
-                      <td className="px-3 py-2 text-right">{formatMoney(p.principalPart, cur)}</td>
+                      <td className="px-3 py-2 text-right">{moneyNode(p.principalPart, cur)}</td>
                       <td className="text-muted-foreground px-3 py-2 text-right">
-                        {formatMoney(p.interestPart, cur)}
+                        {moneyNode(p.interestPart, cur)}
                       </td>
                       {writable && (
                         <td className="px-3 py-1">
@@ -263,10 +263,10 @@ export default async function DebtPage({ params }: { params: Promise<{ id: strin
                   >
                     <td className="px-3 py-1.5">{r.n}</td>
                     <td className="px-3 py-1.5 whitespace-nowrap">{fmtDate(r.date)}</td>
-                    <td className="px-3 py-1.5 text-right">{formatMoney(r.payment, cur)}</td>
-                    <td className="px-3 py-1.5 text-right">{formatMoney(r.principal, cur)}</td>
-                    <td className="px-3 py-1.5 text-right">{formatMoney(r.interest, cur)}</td>
-                    <td className="px-3 py-1.5 text-right">{formatMoney(r.balance, cur)}</td>
+                    <td className="px-3 py-1.5 text-right">{moneyNode(r.payment, cur)}</td>
+                    <td className="px-3 py-1.5 text-right">{moneyNode(r.principal, cur)}</td>
+                    <td className="px-3 py-1.5 text-right">{moneyNode(r.interest, cur)}</td>
+                    <td className="px-3 py-1.5 text-right">{moneyNode(r.balance, cur)}</td>
                     <td className="px-3 py-1.5 text-center">
                       {r.paid && <Check className="mx-auto size-4 text-emerald-600" />}
                     </td>

@@ -118,6 +118,35 @@
   --sidebar-ring: oklch(0.6 0.13 277);
 }
 
+/* Mode confidentialité : masque les montants (voir src/components/money.tsx et privacy-toggle.tsx).
+   Un flou proportionnel à la taille du texte + un léger fond pour un rendu net et lisible comme « masqué ».
+   Un clic sur un montant le révèle quelques secondes (attribut data-revealed). */
+html[data-privacy] .money:not([data-revealed]) {
+  display: inline-block;
+  padding-inline: 0.2em;
+  margin-inline: -0.2em;
+  border-radius: 0.35em;
+  background: color-mix(in oklab, currentColor 22%, transparent);
+  filter: blur(0.42em) saturate(0.6);
+  opacity: 0.95;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.money {
+  transition:
+    filter 200ms ease,
+    opacity 200ms ease,
+    background-color 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .money {
+    transition: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { findNavItem } from "./nav-items"
+import { PrivacyToggle } from "./privacy-toggle"
 import { ThemeToggle } from "./theme-toggle"
 import { WidthToggle } from "./width-toggle"
 
@@ -13,7 +14,7 @@ const SETTINGS_TITLES: Record<string, string> = {
   "/settings/categories": "Catégories",
 }
 
-export function Topbar({ fullWidth }: { fullWidth: boolean }) {
+export function Topbar({ fullWidth, hideAmounts }: { fullWidth: boolean; hideAmounts: boolean }) {
   const pathname = usePathname()
   const title = findNavItem(pathname)?.title ?? SETTINGS_TITLES[pathname] ?? "Nestly"
   return (
@@ -22,6 +23,7 @@ export function Topbar({ fullWidth }: { fullWidth: boolean }) {
       <Separator orientation="vertical" className="mx-1 h-4 self-center" />
       <span className="text-sm font-medium">{title}</span>
       <div className="ml-auto flex items-center gap-1">
+        <PrivacyToggle hidden={hideAmounts} />
         <WidthToggle fullWidth={fullWidth} />
         <ThemeToggle />
       </div>

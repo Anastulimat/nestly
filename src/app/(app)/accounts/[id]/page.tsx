@@ -20,7 +20,7 @@ import { TransferDialog } from "@/features/accounts/components/transfer-dialog"
 import { ACCOUNT_TYPES } from "@/features/accounts/constants"
 import { getBalances, visibleAccountsWhere } from "@/features/accounts/queries"
 import { db } from "@/lib/db"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { canWrite } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
@@ -119,10 +119,10 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         <CardHeader>
           <CardDescription>Solde actuel</CardDescription>
           <CardTitle className={cn("text-4xl tabular-nums", balance < 0 && "text-destructive")}>
-            {formatMoney(balance, cur)}
+            {moneyNode(balance, cur)}
           </CardTitle>
           <CardDescription>
-            Solde initial : {formatMoney(account.initialBalance, cur)}
+            Solde initial : {moneyNode(account.initialBalance, cur)}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -180,7 +180,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
                         )}
                       >
                         {sign > 0 ? "+" : "−"}
-                        {formatMoney(t.amount, cur)}
+                        {moneyNode(t.amount, cur)}
                       </TableCell>
                     </TableRow>
                   )

@@ -35,6 +35,7 @@ import { getTransactionsPage, parseFilters } from "@/features/transactions/queri
 import { CategoryChip } from "@/lib/category-icons"
 import { db } from "@/lib/db"
 import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { canWrite } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
@@ -122,6 +123,7 @@ export default async function DashboardPage({
   const writable = canWrite(membership.role)
   const cur = household.currency
   const money = (n: Parameters<typeof formatMoney>[0]) => formatMoney(n, cur)
+  const moneyEl = (n: Parameters<typeof formatMoney>[0]) => moneyNode(n, cur)
   const period = resolvePeriod({})
   const now = new Date()
   const monthName = monthLabel(monthStart(now))
@@ -252,7 +254,7 @@ export default async function DashboardPage({
                       balance.current < 0 && "text-destructive",
                     )}
                   >
-                    {money(balance.current)}
+                    {moneyEl(balance.current)}
                   </span>
                   <span
                     className={cn(
@@ -263,7 +265,7 @@ export default async function DashboardPage({
                     )}
                   >
                     {totalDelta >= 0 ? "+" : "−"}
-                    {money(Math.abs(totalDelta))} ce mois
+                    {moneyEl(Math.abs(totalDelta))} ce mois
                   </span>
                 </dd>
               </div>
@@ -275,14 +277,14 @@ export default async function DashboardPage({
                     worth.netWorth < 0 && "text-destructive",
                   )}
                 >
-                  {money(worth.netWorth)}
+                  {moneyEl(worth.netWorth)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 px-4 py-3 sm:grid sm:justify-start sm:gap-0.5">
                 <dt className="text-muted-foreground text-xs">Dettes restantes</dt>
                 <dd className="text-base font-semibold tabular-nums">
                   <Link href="/debts" className="hover:underline">
-                    {money(worth.liabilities)}
+                    {moneyEl(worth.liabilities)}
                   </Link>
                 </dd>
               </div>
@@ -345,7 +347,7 @@ export default async function DashboardPage({
                       ) : (
                         <ArrowDownRight className="size-3.5" />
                       )}
-                      {money(Math.abs(g.data.delta))}
+                      {moneyEl(Math.abs(g.data.delta))}
                     </span>
                   </div>
                   <div className="grid gap-0.5">
@@ -355,7 +357,7 @@ export default async function DashboardPage({
                         g.data.current < 0 && "text-destructive",
                       )}
                     >
-                      {money(g.data.current)}
+                      {moneyEl(g.data.current)}
                     </span>
                     <span className="text-muted-foreground text-xs">
                       {g.data.delta === 0
@@ -423,7 +425,7 @@ export default async function DashboardPage({
                     )}
                   >
                     {net >= 0 ? "+" : "−"}
-                    {money(Math.abs(net))}
+                    {moneyEl(Math.abs(net))}
                   </span>
                   <span className="text-muted-foreground text-xs">
                     {savingsRate === null
@@ -459,7 +461,7 @@ export default async function DashboardPage({
                       </dt>
                       <dd className="flex items-center gap-2">
                         <Trend value={incomeTrend} goodWhenUp />
-                        <span className="font-medium tabular-nums">{money(income)}</span>
+                        <span className="font-medium tabular-nums">{moneyEl(income)}</span>
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-2">
@@ -468,7 +470,7 @@ export default async function DashboardPage({
                       </dt>
                       <dd className="flex items-center gap-2">
                         <Trend value={expenseTrend} goodWhenUp={false} />
-                        <span className="font-medium tabular-nums">{money(expense)}</span>
+                        <span className="font-medium tabular-nums">{moneyEl(expense)}</span>
                       </dd>
                     </div>
                   </dl>
@@ -493,7 +495,7 @@ export default async function DashboardPage({
                 </strong>{" "}
                 : {next.rule.description} (
                 {next.rule.type === "INCOME" ? "+" : next.rule.type === "EXPENSE" ? "−" : ""}
-                {money(next.rule.amount)})
+                {moneyEl(next.rule.amount)})
               </Insight>
             </section>
           )}
@@ -597,7 +599,7 @@ export default async function DashboardPage({
                           )}
                         >
                           {t.type === "INCOME" ? "+" : t.type === "EXPENSE" ? "−" : ""}
-                          {money(t.amount)}
+                          {moneyEl(t.amount)}
                         </span>
                       </li>
                     ))}
@@ -656,7 +658,7 @@ export default async function DashboardPage({
                             color={b.category.color}
                           />
                           <span className={cn("text-xs tabular-nums", STATUS[b.status].text)}>
-                            {money(b.spent)} / {money(b.available)}
+                            {moneyEl(b.spent)} / {moneyEl(b.available)}
                           </span>
                         </div>
                         <Progress
@@ -716,7 +718,7 @@ export default async function DashboardPage({
                             )}
                           >
                             {u.rule.type === "INCOME" ? "+" : u.rule.type === "EXPENSE" ? "−" : ""}
-                            {money(u.rule.amount)}
+                            {moneyEl(u.rule.amount)}
                           </span>
                         </li>
                       ))}

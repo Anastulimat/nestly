@@ -4,7 +4,7 @@ import { Topbar } from "@/components/layout/topbar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { db } from "@/lib/db"
 import { ROLE_LABELS } from "@/lib/permissions"
-import { WIDTH_COOKIE } from "@/features/preferences/constants"
+import { PRIVACY_COOKIE, WIDTH_COOKIE } from "@/features/preferences/constants"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
 
@@ -19,6 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     }),
   ])
   const fullWidth = jar.get(WIDTH_COOKIE)?.value === "full"
+  const hideAmounts = jar.get(PRIVACY_COOKIE)?.value === "on"
   const defaultOpen = jar.get("sidebar_state")?.value !== "false"
 
   return (
@@ -30,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         roleLabel={ROLE_LABELS[membership.role]}
       />
       <SidebarInset>
-        <Topbar fullWidth={fullWidth} />
+        <Topbar fullWidth={fullWidth} hideAmounts={hideAmounts} />
         <div
           className={cn(
             "mx-auto flex w-full flex-1 flex-col gap-6 p-4 transition-[max-width] duration-300 ease-in-out motion-reduce:transition-none md:p-8",

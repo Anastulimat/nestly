@@ -1,6 +1,6 @@
 import { AreaLine } from "@/components/charts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { cn } from "@/lib/utils"
 
 type Point = { label: string; value: number }
@@ -75,7 +75,7 @@ export function SavingsOverview({
           <CardHeader>
             <CardTitle className="text-base">Évolution de l&apos;épargne</CardTitle>
             <CardDescription>
-              Solde des comptes d&apos;épargne et de placement : {formatMoney(to, currency)}
+              Solde des comptes d&apos;épargne et de placement : {moneyNode(to, currency)}
               {growth !== 0 && (
                 <>
                   {" · "}
@@ -88,7 +88,7 @@ export function SavingsOverview({
                     )}
                   >
                     {growth > 0 ? "+" : "−"}
-                    {formatMoney(Math.abs(growth), currency)} sur 12 mois
+                    {moneyNode(Math.abs(growth), currency)} sur 12 mois
                   </span>
                 </>
               )}

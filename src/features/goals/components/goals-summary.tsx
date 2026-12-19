@@ -1,6 +1,7 @@
 import { CheckCircle2, Flag, PiggyBank, TrendingUp } from "lucide-react"
 import { RingGauge } from "@/components/ring-gauge"
 import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { cn } from "@/lib/utils"
 
 type Goal = {
@@ -46,16 +47,16 @@ export function GoalsSummary({
           ariaLabel={`${Math.round(ratio * 100)} % de l'objectif cumulé atteint`}
         />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Kpi icon={PiggyBank} label="Épargné" value={formatMoney(totalSaved, currency)} />
-          <Kpi icon={Flag} label="Objectif cumulé" value={formatMoney(totalTarget, currency)} />
+          <Kpi icon={PiggyBank} label="Épargné" value={moneyNode(totalSaved, currency)} />
+          <Kpi icon={Flag} label="Objectif cumulé" value={moneyNode(totalTarget, currency)} />
           <Kpi
             icon={TrendingUp}
             label="Reste à épargner"
-            value={formatMoney(left, currency)}
+            value={moneyNode(left, currency)}
             hint={
-              monthly > 0
-                ? `≈ ${formatMoney(monthly, currency)} / mois de rythme actuel`
-                : undefined
+              monthly > 0 ? (
+                <>≈ {moneyNode(monthly, currency)} / mois de rythme actuel</>
+              ) : undefined
             }
           />
           <Kpi
@@ -113,8 +114,8 @@ function Kpi({
 }: {
   icon: typeof PiggyBank
   label: string
-  value: string
-  hint?: string
+  value: React.ReactNode
+  hint?: React.ReactNode
   valueClass?: string
 }) {
   return (

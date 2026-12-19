@@ -3,7 +3,7 @@
 import { cookies } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { requireUser } from "@/server/auth"
-import { TX_VIEW_COOKIE, WIDTH_COOKIE } from "./constants"
+import { PRIVACY_COOKIE, TX_VIEW_COOKIE, WIDTH_COOKIE } from "./constants"
 
 export async function setContentWidthAction(width: "full" | "boxed") {
   await requireUser()
@@ -26,4 +26,16 @@ export async function setTransactionsViewAction(view: "day" | "list") {
     maxAge: 60 * 60 * 24 * 365,
   })
   revalidatePath("/transactions")
+}
+
+/** Mode confidentialité : floute les montants affichés. */
+export async function setPrivacyModeAction(on: boolean) {
+  await requireUser()
+  ;(await cookies()).set(PRIVACY_COOKIE, on ? "on" : "off", {
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  })
+  revalidatePath("/", "layout")
 }

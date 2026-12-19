@@ -10,6 +10,7 @@
 import { useState, type ReactNode } from "react"
 import { CategoryChip } from "@/lib/category-icons"
 import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { cn } from "@/lib/utils"
 
 const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 })
@@ -124,7 +125,7 @@ export function GroupedBars({
   className?: string
 }) {
   const [active, setActive] = useState<number | null>(null)
-  const money = (n: number) => formatMoney(n, currency)
+  const moneyEl = (n: number) => moneyNode(n, currency)
   const plotW = width - PAD.left - PAD.right
   const frame = niceScale(0, Math.max(...data.flatMap((d) => [d.a, d.b]), 0))
   const group = plotW / data.length
@@ -213,13 +214,13 @@ export function GroupedBars({
               <span className="flex items-center gap-1.5">
                 <Swatch className="bg-emerald-500" /> {names[0]}
               </span>
-              <span className="font-medium tabular-nums">{money(cur.a)}</span>
+              <span className="font-medium tabular-nums">{moneyEl(cur.a)}</span>
             </p>
             <p className="flex items-center justify-between gap-4">
               <span className="flex items-center gap-1.5">
                 <Swatch className="bg-red-500" /> {names[1]}
               </span>
-              <span className="font-medium tabular-nums">{money(cur.b)}</span>
+              <span className="font-medium tabular-nums">{moneyEl(cur.b)}</span>
             </p>
             <p className="text-muted-foreground mt-1 flex items-center justify-between gap-4 border-t pt-1">
               <span>Solde</span>
@@ -231,7 +232,7 @@ export function GroupedBars({
                     : "text-destructive",
                 )}
               >
-                {money(Math.round((cur.a - cur.b) * 100) / 100)}
+                {moneyEl(Math.round((cur.a - cur.b) * 100) / 100)}
               </span>
             </p>
           </Tooltip>
@@ -258,8 +259,8 @@ export function GroupedBars({
           {data.map((d) => (
             <tr key={d.label}>
               <td>{d.label}</td>
-              <td>{money(d.a)}</td>
-              <td>{money(d.b)}</td>
+              <td>{moneyEl(d.a)}</td>
+              <td>{moneyEl(d.b)}</td>
             </tr>
           ))}
         </tbody>
@@ -286,7 +287,7 @@ export function DailyBars({
   className?: string
 }) {
   const [active, setActive] = useState<number | null>(null)
-  const money = (n: number) => formatMoney(n, currency)
+  const moneyEl = (n: number) => moneyNode(n, currency)
   const plotW = width - PAD.left - PAD.right
   const frame = niceScale(0, Math.max(...data.map((d) => d.value), 0))
   const group = plotW / data.length
@@ -383,11 +384,11 @@ export function DailyBars({
               <span className="flex items-center gap-1.5">
                 <Swatch className="bg-red-500" /> Dépenses
               </span>
-              <span className="font-medium tabular-nums">{money(cur.value)}</span>
+              <span className="font-medium tabular-nums">{moneyEl(cur.value)}</span>
             </p>
             <p className="text-muted-foreground mt-1 flex items-center justify-between gap-4 border-t pt-1">
               <span>Cumul du mois</span>
-              <span className="font-medium tabular-nums">{money(cumul[active])}</span>
+              <span className="font-medium tabular-nums">{moneyEl(cumul[active])}</span>
             </p>
           </Tooltip>
         )}
@@ -399,7 +400,7 @@ export function DailyBars({
         {avg > 0 && (
           <span className="flex items-center gap-1.5">
             <span className="border-muted-foreground w-4 border-t border-dashed" /> Moyenne :{" "}
-            {money(Math.round(avg * 100) / 100)} / jour
+            {moneyEl(Math.round(avg * 100) / 100)} / jour
           </span>
         )}
       </figcaption>
@@ -415,7 +416,7 @@ export function DailyBars({
           {data.map((d) => (
             <tr key={d.day}>
               <td>{d.label}</td>
-              <td>{money(d.value)}</td>
+              <td>{moneyEl(d.value)}</td>
             </tr>
           ))}
         </tbody>
@@ -447,6 +448,7 @@ export function AreaLine({
   const [active, setActive] = useState<number | null>(null)
   const percent = unit === "percent"
   const money = (n: number) => (percent ? `${Math.round(n * 10) / 10} %` : formatMoney(n, currency))
+  const moneyEl = (n: number) => (percent ? money(n) : moneyNode(n, currency))
   const plotW = width - PAD.left - PAD.right
   const values = data.map((d) => d.value)
   const frame = niceScale(Math.min(...values, 0), Math.max(...values, 0))
@@ -529,7 +531,7 @@ export function AreaLine({
         {cur && (
           <Tooltip x={(cur.x / width) * 100} y={(cur.y / H) * 100}>
             <p className="mb-0.5 font-medium capitalize">{cur.d.label}</p>
-            <p className="font-medium tabular-nums">{money(cur.d.value)}</p>
+            <p className="font-medium tabular-nums">{moneyEl(cur.d.value)}</p>
           </Tooltip>
         )}
       </div>
@@ -545,7 +547,7 @@ export function AreaLine({
           {data.map((d) => (
             <tr key={d.label}>
               <td>{d.label}</td>
-              <td>{money(d.value)}</td>
+              <td>{moneyEl(d.value)}</td>
             </tr>
           ))}
         </tbody>
@@ -593,7 +595,7 @@ export function ShareBars({
           <div className="flex items-center justify-between gap-3">
             <CategoryChip name={d.label} icon={d.icon} color={d.color} />
             <span className="text-muted-foreground shrink-0 tabular-nums">
-              {formatMoney(d.value, currency)} · {Math.round(d.share * 100)} %
+              {moneyNode(d.value, currency)} · {Math.round(d.share * 100)} %
             </span>
           </div>
           <div
@@ -631,7 +633,7 @@ export function DonutChart({
   className?: string
 }) {
   const [active, setActive] = useState<string | null>(null)
-  const money = (n: number) => formatMoney(n, currency)
+  const moneyEl = (n: number) => moneyNode(n, currency)
   const R = 62
   const C = 2 * Math.PI * R
   const sum = data.reduce((s, d) => s + d.value, 0) || 1
@@ -669,7 +671,7 @@ export function DonutChart({
         </svg>
         <div className="pointer-events-none absolute inset-0 grid place-content-center px-6 text-center leading-tight">
           <span className="text-xl font-semibold tabular-nums">
-            {money(cur ? cur.value : total)}
+            {moneyEl(cur ? cur.value : total)}
           </span>
           <span className="text-muted-foreground max-w-24 truncate text-xs">
             {cur ? `${cur.label} · ${Math.round((cur.value / sum) * 100)} %` : centerLabel}
@@ -700,7 +702,7 @@ export function DonutChart({
                 />
                 <span className="truncate">{d.label}</span>
               </span>
-              <span className="text-right font-medium tabular-nums">{money(d.value)}</span>
+              <span className="text-right font-medium tabular-nums">{moneyEl(d.value)}</span>
               <span className="text-muted-foreground min-w-10 text-right tabular-nums">
                 {Math.round((d.value / sum) * 100)} %
               </span>
@@ -794,7 +796,7 @@ export function Sparkline({
       {interactive && active !== null && (
         <Tooltip x={(shown.x / W) * 100} y={(shown.y / Hh) * 100}>
           {labels?.[active] && <p className="mb-0.5 font-medium capitalize">{labels[active]}</p>}
-          <p className="font-medium tabular-nums">{formatMoney(values[active], currency)}</p>
+          <p className="font-medium tabular-nums">{moneyNode(values[active], currency)}</p>
         </Tooltip>
       )}
     </div>

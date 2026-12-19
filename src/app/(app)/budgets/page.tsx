@@ -23,7 +23,7 @@ import { BudgetDialog } from "@/features/budgets/components/budget-dialog"
 import { addMonths, monthKey, monthLabel, monthStart, resolveMonth } from "@/features/budgets/month"
 import { countBudgets, getBudgetOverview, type BudgetItem } from "@/features/budgets/queries"
 import { CategoryChip } from "@/lib/category-icons"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { canWrite } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
@@ -174,9 +174,12 @@ export default async function BudgetsPage({
                 {over.length > 0 && (
                   <p>
                     <strong>Budget dépassé :</strong>{" "}
-                    {over
-                      .map((i) => `${i.category.name} (+${formatMoney(-i.remaining, cur)})`)
-                      .join(", ")}
+                    {over.map((i, idx) => (
+                      <span key={idx}>
+                        {idx > 0 && ", "}
+                        {i.category.name} (+{moneyNode(-i.remaining, cur)})
+                      </span>
+                    ))}
                   </p>
                 )}
                 {warning.length > 0 && (
@@ -261,10 +264,10 @@ export default async function BudgetsPage({
                   <CardContent className="grid gap-3">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-xl font-semibold tabular-nums">
-                        {formatMoney(b.spent, cur)}
+                        {moneyNode(b.spent, cur)}
                       </span>
                       <span className="text-muted-foreground text-sm tabular-nums">
-                        sur {formatMoney(b.available, cur)} · {pct} %
+                        sur {moneyNode(b.available, cur)} · {pct} %
                       </span>
                     </div>
                     <div className="relative">
@@ -294,14 +297,16 @@ export default async function BudgetsPage({
                               : "text-muted-foreground",
                         )}
                       >
-                        {b.remaining < 0
-                          ? `Dépassé de ${formatMoney(-b.remaining, cur)}`
-                          : `Reste ${formatMoney(b.remaining, cur)}`}
+                        {b.remaining < 0 ? (
+                          <>Dépassé de {moneyNode(-b.remaining, cur)}</>
+                        ) : (
+                          <>Reste {moneyNode(b.remaining, cur)}</>
+                        )}
                       </span>
                       {b.rollover && (
                         <Badge variant="secondary" className="gap-1 font-normal">
                           <Repeat className="size-3" />
-                          {b.carry > 0 ? `${formatMoney(b.carry, cur)} reportés` : "Report activé"}
+                          {b.carry > 0 ? <>{moneyNode(b.carry, cur)} reportés</> : "Report activé"}
                         </Badge>
                       )}
                     </div>
@@ -332,7 +337,7 @@ export default async function BudgetsPage({
                   color={u.category.color}
                 />
                 <span className="flex items-center gap-3">
-                  <span className="tabular-nums">{formatMoney(u.spent, cur)}</span>
+                  <span className="tabular-nums">{moneyNode(u.spent, cur)}</span>
                   {writable && (
                     <BudgetDialog
                       month={key}

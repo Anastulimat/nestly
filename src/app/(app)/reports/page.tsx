@@ -23,7 +23,7 @@ import { shortMonth } from "@/features/reports/period"
 import { getDailyExpenses, getReport } from "@/features/reports/queries"
 import { reportQuery, resolveReportRequest } from "@/features/reports/request"
 import { CategoryChip } from "@/lib/category-icons"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
 
@@ -200,7 +200,7 @@ export default async function ReportsPage({
           <CardHeader>
             <CardDescription>Revenus</CardDescription>
             <CardTitle className="text-2xl text-emerald-600 tabular-nums dark:text-emerald-400">
-              {formatMoney(t.income, cur)}
+              {moneyNode(t.income, cur)}
             </CardTitle>
             <Delta now={t.income} before={p.income} goodWhenUp />
           </CardHeader>
@@ -209,7 +209,7 @@ export default async function ReportsPage({
           <CardHeader>
             <CardDescription>Dépenses</CardDescription>
             <CardTitle className="text-2xl text-red-600 tabular-nums dark:text-red-400">
-              {formatMoney(t.expense, cur)}
+              {moneyNode(t.expense, cur)}
             </CardTitle>
             <Delta now={t.expense} before={p.expense} goodWhenUp={false} />
           </CardHeader>
@@ -218,7 +218,7 @@ export default async function ReportsPage({
           <CardHeader>
             <CardDescription>Épargne nette</CardDescription>
             <CardTitle className={cn("text-2xl tabular-nums", t.net < 0 && "text-destructive")}>
-              {formatMoney(t.net, cur)}
+              {moneyNode(t.net, cur)}
             </CardTitle>
             <Delta now={t.net} before={p.net} goodWhenUp />
           </CardHeader>
@@ -267,9 +267,14 @@ export default async function ReportsPage({
         <CardHeader>
           <CardTitle className="text-base">Dépenses jour par jour</CardTitle>
           <CardDescription>
-            {dailyTotal === 0
-              ? "Aucune dépense ce mois-ci."
-              : `Total : ${formatMoney(dailyTotal, cur)} · jour le plus dépensier : ${dailyPeak.day} ${shortMonth(dailyMonth)} (${formatMoney(dailyPeak.total, cur)})`}
+            {dailyTotal === 0 ? (
+              "Aucune dépense ce mois-ci."
+            ) : (
+              <>
+                Total : {moneyNode(dailyTotal, cur)} · jour le plus dépensier : {dailyPeak.day}{" "}
+                {shortMonth(dailyMonth)} ({moneyNode(dailyPeak.total, cur)})
+              </>
+            )}
           </CardDescription>
           <CardAction>
             <nav aria-label="Mois du graphique" className="flex items-center gap-2">
@@ -314,9 +319,11 @@ export default async function ReportsPage({
           <CardHeader>
             <CardTitle className="text-base">Dépenses par catégorie</CardTitle>
             <CardDescription>
-              {report.categories.length === 0
-                ? "Aucune dépense sur cette période."
-                : `Total : ${formatMoney(report.expenseTotal, cur)}`}
+              {report.categories.length === 0 ? (
+                "Aucune dépense sur cette période."
+              ) : (
+                <>Total : {moneyNode(report.expenseTotal, cur)}</>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -360,7 +367,7 @@ export default async function ReportsPage({
                           <CategoryChip name={c.name} icon={c.icon} color={c.color} />
                         </td>
                         <td className="text-muted-foreground py-2 text-right">
-                          {formatMoney(c.previous, cur)}
+                          {moneyNode(c.previous, cur)}
                         </td>
                         <td
                           className={cn(
@@ -373,7 +380,7 @@ export default async function ReportsPage({
                           )}
                         >
                           {diff > 0 ? "+" : diff < 0 ? "−" : ""}
-                          {formatMoney(Math.abs(diff), cur)}
+                          {moneyNode(Math.abs(diff), cur)}
                         </td>
                       </tr>
                     )
@@ -409,15 +416,15 @@ export default async function ReportsPage({
                         <td className="py-2 capitalize">
                           {m.month.toLocaleDateString("fr-FR", { month: "long", timeZone: "UTC" })}
                         </td>
-                        <td className="py-2 text-right">{formatMoney(m.income, cur)}</td>
-                        <td className="py-2 text-right">{formatMoney(m.expense, cur)}</td>
+                        <td className="py-2 text-right">{moneyNode(m.income, cur)}</td>
+                        <td className="py-2 text-right">{moneyNode(m.expense, cur)}</td>
                         <td
                           className={cn(
                             "py-2 text-right font-medium",
                             net < 0 && "text-destructive",
                           )}
                         >
-                          {formatMoney(net, cur)}
+                          {moneyNode(net, cur)}
                         </td>
                       </tr>
                     )
@@ -450,7 +457,7 @@ export default async function ReportsPage({
                     </span>
                   </span>
                   <span className="font-medium whitespace-nowrap text-red-600 tabular-nums dark:text-red-400">
-                    −{formatMoney(e.amount, cur)}
+                    −{moneyNode(e.amount, cur)}
                   </span>
                 </li>
               ))}

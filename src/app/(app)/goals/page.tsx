@@ -18,7 +18,7 @@ import { resolvePeriod, shortMonth } from "@/features/reports/period"
 import { getBalanceSeries, getMonthlyFlows } from "@/features/reports/queries"
 import { CategoryIcon } from "@/lib/category-icons"
 import { db } from "@/lib/db"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { canWrite } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
@@ -196,10 +196,10 @@ export default async function GoalsPage() {
                   <CardContent className="grid gap-3">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-xl font-semibold tabular-nums">
-                        {formatMoney(p.saved, cur)}
+                        {moneyNode(p.saved, cur)}
                       </span>
                       <span className="text-muted-foreground text-sm tabular-nums">
-                        sur {formatMoney(g.targetAmount, cur)}
+                        sur {moneyNode(g.targetAmount, cur)}
                       </span>
                     </div>
                     <div className="relative">
@@ -221,7 +221,7 @@ export default async function GoalsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                       <span className="text-muted-foreground tabular-nums">
                         {pct} % ·{" "}
-                        {p.remaining > 0 ? `${formatMoney(p.remaining, cur)} restants` : "terminé"}
+                        {p.remaining > 0 ? <>{moneyNode(p.remaining, cur)} restants</> : "terminé"}
                       </span>
                     </div>
 
@@ -233,8 +233,12 @@ export default async function GoalsPage() {
                             Échéance {fmtDate(g.targetDate)}
                             {p.overdue
                               ? " — dépassée"
-                              : p.requiredMonthly !== null &&
-                                ` · il faut épargner ${formatMoney(p.requiredMonthly, cur)} / mois`}
+                              : p.requiredMonthly !== null && (
+                                  <>
+                                    {" "}
+                                    · il faut épargner {moneyNode(p.requiredMonthly, cur)} / mois
+                                  </>
+                                )}
                           </span>
                         </li>
                       )}
@@ -248,15 +252,19 @@ export default async function GoalsPage() {
                         >
                           <Target className="mt-0.5 size-4 shrink-0" />
                           <span>
-                            {p.projectedDate && p.monthlyRate
-                              ? `Atteint vers ${fmtMonth(p.projectedDate)} à ${formatMoney(p.monthlyRate, cur)} / mois${
-                                  p.status === "on-track"
-                                    ? " · dans les temps"
-                                    : p.status === "late"
-                                      ? " · en retard sur l'échéance"
-                                      : ""
-                                }`
-                              : "Pas encore de rythme d'épargne : ajoutez des versements pour obtenir une projection."}
+                            {p.projectedDate && p.monthlyRate ? (
+                              <>
+                                Atteint vers {fmtMonth(p.projectedDate)} à{" "}
+                                {moneyNode(p.monthlyRate, cur)} / mois
+                                {p.status === "on-track"
+                                  ? " · dans les temps"
+                                  : p.status === "late"
+                                    ? " · en retard sur l'échéance"
+                                    : ""}
+                              </>
+                            ) : (
+                              "Pas encore de rythme d'épargne : ajoutez des versements pour obtenir une projection."
+                            )}
                           </span>
                         </li>
                       )}
@@ -297,7 +305,7 @@ export default async function GoalsPage() {
                                 )}
                               >
                                 {c.amount > 0 ? "+" : "−"}
-                                {formatMoney(Math.abs(c.amount), cur)}
+                                {moneyNode(Math.abs(c.amount), cur)}
                               </span>
                               {writable && (
                                 <form action={deleteContributionAction}>

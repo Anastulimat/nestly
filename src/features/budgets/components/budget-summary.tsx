@@ -1,6 +1,7 @@
 import { CalendarClock, Gauge, Target, Wallet } from "lucide-react"
 import { RingGauge } from "@/components/ring-gauge"
 import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { cn } from "@/lib/utils"
 import type { BudgetItem } from "../queries"
 
@@ -58,12 +59,12 @@ export function BudgetSummary({
 
         <div className="grid gap-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <Kpi icon={Target} label="Budget total" value={formatMoney(totalAvailable, currency)} />
-            <Kpi icon={Wallet} label="Dépensé" value={formatMoney(totalSpent, currency)} />
+            <Kpi icon={Target} label="Budget total" value={moneyNode(totalAvailable, currency)} />
+            <Kpi icon={Wallet} label="Dépensé" value={moneyNode(totalSpent, currency)} />
             <Kpi
               icon={Gauge}
               label={totalRemaining < 0 ? "Dépassement" : "Restant"}
-              value={formatMoney(Math.abs(totalRemaining), currency)}
+              value={moneyNode(Math.abs(totalRemaining), currency)}
               valueClass={
                 totalRemaining < 0
                   ? "text-red-600 dark:text-red-400"
@@ -82,11 +83,20 @@ export function BudgetSummary({
             >
               <CalendarClock className="mt-0.5 size-4 shrink-0" />
               <span>
-                {ahead
-                  ? `Vous dépensez plus vite que le mois : ${formatMoney(totalSpent - expected, currency)} au-dessus du rythme.`
-                  : "Vous êtes dans les clous pour ce stade du mois."}
-                {perDay != null &&
-                  ` Il reste environ ${formatMoney(perDay, currency)} par jour jusqu'à la fin du mois.`}
+                {ahead ? (
+                  <>
+                    Vous dépensez plus vite que le mois :{" "}
+                    {moneyNode(totalSpent - expected, currency)} au-dessus du rythme.
+                  </>
+                ) : (
+                  "Vous êtes dans les clous pour ce stade du mois."
+                )}
+                {perDay != null && (
+                  <>
+                    {" "}
+                    Il reste environ {moneyNode(perDay, currency)} par jour jusqu&apos;à la fin du mois.
+                  </>
+                )}
               </span>
             </p>
           )}
@@ -138,7 +148,7 @@ function Kpi({
 }: {
   icon: typeof Wallet
   label: string
-  value: string
+  value: React.ReactNode
   valueClass?: string
 }) {
   return (

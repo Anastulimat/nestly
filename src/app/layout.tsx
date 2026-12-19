@@ -1,9 +1,11 @@
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { PRIVACY_COOKIE } from "@/features/preferences/constants"
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
@@ -13,10 +15,12 @@ export const metadata: Metadata = {
   description: "Le budget et les finances de la famille, au même endroit.",
 }
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const privacy = (await cookies()).get(PRIVACY_COOKIE)?.value === "on"
   return (
     <html
       lang="fr"
+      data-privacy={privacy ? "" : undefined}
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >

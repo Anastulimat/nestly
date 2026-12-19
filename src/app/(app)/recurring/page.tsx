@@ -19,7 +19,7 @@ import {
 import { FREQUENCIES } from "@/features/recurring/schedule"
 import { CategoryChip } from "@/lib/category-icons"
 import { db } from "@/lib/db"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { canWrite } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
@@ -117,7 +117,7 @@ export default async function RecurringPage({
               <CardHeader>
                 <CardDescription>Revenus récurrents / mois</CardDescription>
                 <CardTitle className="text-2xl text-emerald-600 tabular-nums dark:text-emerald-400">
-                  {formatMoney(data.monthlyIncome, cur)}
+                  {moneyNode(data.monthlyIncome, cur)}
                 </CardTitle>
               </CardHeader>
             </Card>
@@ -125,7 +125,7 @@ export default async function RecurringPage({
               <CardHeader>
                 <CardDescription>Dépenses récurrentes / mois</CardDescription>
                 <CardTitle className="text-2xl text-red-600 tabular-nums dark:text-red-400">
-                  {formatMoney(data.monthlyExpense, cur)}
+                  {moneyNode(data.monthlyExpense, cur)}
                 </CardTitle>
               </CardHeader>
             </Card>
@@ -138,7 +138,7 @@ export default async function RecurringPage({
                     data.monthlyIncome - data.monthlyExpense < 0 && "text-destructive",
                   )}
                 >
-                  {formatMoney(data.monthlyIncome - data.monthlyExpense, cur)}
+                  {moneyNode(data.monthlyIncome - data.monthlyExpense, cur)}
                 </CardTitle>
               </CardHeader>
             </Card>
@@ -192,7 +192,7 @@ export default async function RecurringPage({
                         )}
                       >
                         {sign(u.rule.type)}
-                        {formatMoney(u.rule.amount, cur)}
+                        {moneyNode(u.rule.amount, cur)}
                       </span>
                     </li>
                   ))}
@@ -200,11 +200,11 @@ export default async function RecurringPage({
                 <p className="text-muted-foreground text-sm">
                   {data.upcoming.length} échéance{data.upcoming.length > 1 ? "s" : ""} · à recevoir{" "}
                   <span className="text-emerald-600 tabular-nums dark:text-emerald-400">
-                    {formatMoney(data.upcomingIncome, cur)}
+                    {moneyNode(data.upcomingIncome, cur)}
                   </span>{" "}
                   · à payer{" "}
                   <span className="text-red-600 tabular-nums dark:text-red-400">
-                    {formatMoney(data.upcomingExpense, cur)}
+                    {moneyNode(data.upcomingExpense, cur)}
                   </span>
                 </p>
               </>
@@ -275,7 +275,7 @@ export default async function RecurringPage({
                       )}
                     >
                       {sign(r.type)}
-                      {formatMoney(r.amount, cur)}
+                      {moneyNode(r.amount, cur)}
                     </span>
                     {writable && (
                       <span className="flex items-center">

@@ -17,7 +17,7 @@ import { AccountDialog } from "@/features/accounts/components/account-dialog"
 import { TransferDialog } from "@/features/accounts/components/transfer-dialog"
 import { getAccountsWithBalances } from "@/features/accounts/queries"
 import { canWrite } from "@/lib/permissions"
-import { formatMoney } from "@/lib/money"
+import { moneyNode } from "@/components/money"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
 
@@ -123,7 +123,7 @@ export default async function AccountsPage() {
                       total < 0 && "text-destructive",
                     )}
                   >
-                    {formatMoney(total, cur)}
+                    {moneyNode(total, cur)}
                   </span>
                   <span className="text-muted-foreground mt-1 text-xs">
                     {active.length} compte{active.length > 1 ? "s" : ""} actif
@@ -179,7 +179,7 @@ export default async function AccountsPage() {
                         <span className="text-muted-foreground text-xs">{t.label}</span>
                         <span className="flex items-baseline gap-2">
                           <span className="truncate font-semibold tabular-nums">
-                            {formatMoney(t.value, cur)}
+                            {moneyNode(t.value, cur)}
                           </span>
                           <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums">
                             {pct(t.value)} %
@@ -227,7 +227,7 @@ export default async function AccountsPage() {
                   <p className="text-sm">
                     <span className="text-muted-foreground">Sous-total </span>
                     <span className="font-semibold tabular-nums">
-                      {formatMoney(
+                      {moneyNode(
                         g.list.reduce((t, a) => t + a.balance.toNumber(), 0),
                         cur,
                       )}
