@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg"
 import { hash } from "@node-rs/argon2"
 import { PrismaClient } from "../src/generated/prisma/client"
 import { DEFAULT_CATEGORIES } from "../src/lib/default-categories"
+import { ACCOUNT_TYPE_COLORS } from "../src/features/accounts/colors"
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) })
 
@@ -34,10 +35,10 @@ async function main() {
   const cat = (n: string) => household.categories.find((c) => c.name === n)!.id
 
   const checking = await db.account.create({
-    data: { householdId: household.id, name: "Compte joint", type: "CHECKING", initialBalance: 2500 },
+    data: { householdId: household.id, name: "Compte joint", type: "CHECKING", color: ACCOUNT_TYPE_COLORS.CHECKING, initialBalance: 2500 },
   })
   const savings = await db.account.create({
-    data: { householdId: household.id, name: "Livret A", type: "SAVINGS", initialBalance: 8000 },
+    data: { householdId: household.id, name: "Livret A", type: "SAVINGS", color: ACCOUNT_TYPE_COLORS.SAVINGS, initialBalance: 8000 },
   })
 
   const tx = (offset: number, dom: number, type: "INCOME" | "EXPENSE", amount: number, description: string, category: string) => ({

@@ -5,6 +5,7 @@ import { z } from "zod"
 import { db } from "@/lib/db"
 import { zodErrors, type ActionState } from "@/lib/action"
 import { requireMembership } from "@/server/auth"
+import { ACCOUNT_TYPE_COLORS } from "./colors"
 import { accountSchema, transferSchema } from "./schemas"
 import { visibleAccountsWhere } from "./queries"
 
@@ -33,7 +34,13 @@ export async function createAccountAction(
   if (!parsed.success) return zodErrors(parsed.error)
   const { visibility, ...data } = parsed.data
   await db.account.create({
-    data: { ...data, householdId, ownerId: user.id, isShared: visibility === "shared" },
+    data: {
+      ...data,
+      color: ACCOUNT_TYPE_COLORS[data.type],
+      householdId,
+      ownerId: user.id,
+      isShared: visibility === "shared",
+    },
   })
   refresh()
   return { success: "Compte créé." }
@@ -53,7 +60,11 @@ export async function updateAccountAction(
   await db.account.update({
     where: { id },
     // seul le propriétaire peut changer la visibilité (sinon un admin pourrait s'exclure d'un compte)
-    data: { ...data, ...(account.ownerId === userId ? { isShared: visibility === "shared" } : {}) },
+    data: {
+      ...data,
+      color: ACCOUNT_TYPE_COLORS[data.type],
+      ...(account.ownerId === userId ? { isShared: visibility === "shared" } : {}),
+    },
   })
   refresh()
   revalidatePath(`/accounts/${id}`)

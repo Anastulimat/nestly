@@ -9,7 +9,6 @@ type Props = {
   id: string
   name: string
   type: AccountType
-  color: string | null
   isShared: boolean
   isArchived: boolean
   ownerName: string | null
@@ -21,7 +20,6 @@ export function AccountCard({
   id,
   name,
   type,
-  color,
   isShared,
   isArchived,
   ownerName,
@@ -29,20 +27,27 @@ export function AccountCard({
   currency,
 }: Props) {
   const T = ACCOUNT_TYPES[type]
-  const tint = color ?? "#0d9488"
+  const tint = T.color
   return (
     <Link
       href={`/accounts/${id}`}
       className={cn(
-        "bg-card hover:border-primary/40 focus-visible:ring-ring group flex flex-col gap-4 rounded-xl border p-4 shadow-xs transition outline-none hover:shadow-sm focus-visible:ring-2",
+        "bg-card hover:border-primary/40 focus-visible:ring-ring group relative flex flex-col gap-4 overflow-hidden rounded-xl border p-4 pl-5 shadow-xs transition outline-none hover:shadow-sm focus-visible:ring-2",
         isArchived && "opacity-60",
       )}
+      // dégradé léger dans la couleur du compte : repérable d'un coup d'œil dans une liste
+      style={{ backgroundImage: `linear-gradient(135deg, ${tint}1f 0%, transparent 55%)` }}
     >
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-0 w-1.5"
+        style={{ backgroundColor: tint }}
+      />
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <span
-            className="flex size-10 items-center justify-center rounded-lg"
-            style={{ backgroundColor: `${tint}22`, color: tint }}
+            className="flex size-10 items-center justify-center rounded-lg text-white shadow-sm"
+            style={{ backgroundColor: tint }}
           >
             <T.icon className="size-5" />
           </span>

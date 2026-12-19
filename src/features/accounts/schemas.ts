@@ -6,7 +6,6 @@ export const accountSchema = z.object({
   type: z.enum(["CHECKING", "SAVINGS", "CASH", "CREDIT_CARD", "INVESTMENT"]),
   initialBalance: moneyInput({ allowNegative: true, allowZero: true }),
   visibility: z.enum(["shared", "private"]),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Couleur invalide"),
 })
 
 export const transferSchema = z

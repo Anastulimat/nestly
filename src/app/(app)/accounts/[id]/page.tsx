@@ -96,7 +96,6 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
                   id,
                   name: account.name,
                   type: account.type,
-                  color: account.color,
                   isShared: account.isShared,
                   initialBalance: account.initialBalance.toString(),
                   canChangeVisibility: isOwner,

@@ -1,18 +1,10 @@
 import type { Metadata } from "next"
-import {
-  ArrowLeftRight,
-  Banknote,
-  Landmark,
-  Lock,
-  PiggyBank,
-  Plus,
-  Users,
-  Wallet,
-} from "lucide-react"
+import { ArrowLeftRight, Banknote, Landmark, PiggyBank, Plus, Wallet } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { AccountCard } from "@/features/accounts/components/account-card"
+import { AccountGroup } from "@/features/accounts/components/account-group"
 import { AccountDialog } from "@/features/accounts/components/account-dialog"
 import { TransferDialog } from "@/features/accounts/components/transfer-dialog"
 import { getAccountsWithBalances } from "@/features/accounts/queries"
@@ -47,7 +39,6 @@ export default async function AccountsPage() {
       id={a.id}
       name={a.name}
       type={a.type}
-      color={a.color}
       isShared={a.isShared}
       isArchived={a.isArchived}
       ownerName={a.owner?.name ?? null}
@@ -194,48 +185,25 @@ export default async function AccountsPage() {
             </div>
           </section>
           {[
-            {
-              key: "shared",
-              title: "Comptes communs",
-              hint: "Visibles par tous les membres du foyer",
-              icon: Users,
-              list: shared,
-            },
-            {
-              key: "private",
-              title: "Mes comptes privés",
-              hint: "Visibles par vous seul",
-              icon: Lock,
-              list: priv,
-            },
+            { variant: "shared" as const, list: shared },
+            { variant: "private" as const, list: priv },
           ]
             .filter((g) => g.list.length > 0)
             .map((g) => (
-              <section key={g.key} className="grid gap-3" aria-labelledby={`h-${g.key}`}>
-                <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-lg">
-                      <g.icon className="size-4" />
-                    </span>
-                    <div className="grid leading-tight">
-                      <h2 id={`h-${g.key}`} className="font-medium">
-                        {g.title}
-                      </h2>
-                      <p className="text-muted-foreground text-xs">{g.hint}</p>
-                    </div>
-                  </div>
-                  <p className="text-sm">
-                    <span className="text-muted-foreground">Sous-total </span>
-                    <span className="font-semibold tabular-nums">
-                      {moneyNode(
-                        g.list.reduce((t, a) => t + a.balance.toNumber(), 0),
-                        cur,
-                      )}
-                    </span>
-                  </p>
-                </div>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{g.list.map(card)}</div>
-              </section>
+              <AccountGroup
+                key={g.variant}
+                variant={g.variant}
+                currency={cur}
+                accounts={g.list.map((a) => ({
+                  id: a.id,
+                  name: a.name,
+                  type: a.type,
+                  isShared: a.isShared,
+                  isArchived: a.isArchived,
+                  ownerName: a.owner?.name ?? null,
+                  balance: a.balance.toNumber(),
+                }))}
+              />
             ))}
         </>
       )}

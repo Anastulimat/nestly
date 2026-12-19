@@ -17,10 +17,7 @@ import { Field, FormStatus } from "@/components/form-field"
 import { SelectInput } from "@/components/select-input"
 import type { ActionState } from "@/lib/action"
 import { createAccountAction, updateAccountAction } from "../actions"
-import { ColorSwatches } from "@/components/color-swatches"
 import { ACCOUNT_TYPES } from "../constants"
-
-const DEFAULT_COLOR = "#14b8a6"
 
 export type EditableAccount = {
   id: string
@@ -28,7 +25,6 @@ export type EditableAccount = {
   type: keyof typeof ACCOUNT_TYPES
   initialBalance: string
   isShared: boolean
-  color: string | null
   canChangeVisibility: boolean
 }
 
@@ -43,7 +39,6 @@ function AccountForm({ account, onDone }: { account?: EditableAccount; onDone: (
     }
     return r
   }, undefined)
-  const [color, setColor] = useState(account?.color ?? DEFAULT_COLOR)
   const lockVisibility = !!account && !account.canChangeVisibility
 
   return (
@@ -65,9 +60,10 @@ function AccountForm({ account, onDone }: { account?: EditableAccount; onDone: (
           options={Object.entries(ACCOUNT_TYPES).map(([k, v]) => ({
             value: k,
             label: v.label,
-            icon: <v.icon className="text-muted-foreground size-4" />,
+            icon: <v.icon className="size-4" style={{ color: v.color }} />,
           }))}
         />
+        <p className="text-muted-foreground text-xs">La couleur du compte dépend de son type.</p>
       </div>
       <Field
         label="Solde initial (€)"
@@ -104,7 +100,6 @@ function AccountForm({ account, onDone }: { account?: EditableAccount; onDone: (
           <input type="hidden" name="visibility" value={account.isShared ? "shared" : "private"} />
         )}
       </fieldset>
-      <ColorSwatches value={color} onChange={setColor} />
       <FormStatus state={state} />
       <Button type="submit" disabled={pending}>
         {account ? "Enregistrer" : "Créer le compte"}
