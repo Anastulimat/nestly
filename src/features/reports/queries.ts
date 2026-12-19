@@ -44,6 +44,29 @@ export async function getMonthlyFlows(
   return flows
 }
 
+/** Dépenses de chaque jour d'un mois (virements exclus) : un montant par jour, 0 si aucune dépense. */
+export async function getDailyExpenses(
+  householdId: string,
+  userId: string,
+  month: Date,
+  memberId?: string,
+) {
+  const next = addMonths(month, 1)
+  const rows = await db.$queryRaw<{ day: number; total: number }[]>`
+    SELECT EXTRACT(DAY FROM t.date)::int AS day, SUM(t.amount)::float8 AS total
+    FROM transactions t
+    JOIN accounts a ON a.id = t."accountId"
+    WHERE t."householdId" = ${householdId}
+      AND t.type = 'EXPENSE'
+      AND t.date >= ${day(month)}::date AND t.date < ${day(next)}::date
+      AND ${visibleSql(userId)}
+      ${memberId ? Prisma.sql`AND t."createdById" = ${memberId}` : Prisma.empty}
+    GROUP BY 1`
+  const byDay = new Map(rows.map((r) => [r.day, round(r.total)]))
+  const length = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)).getUTCDate()
+  return Array.from({ length }, (_, i) => ({ day: i + 1, total: byDay.get(i + 1) ?? 0 }))
+}
+
 /** Dépenses par catégorie sur [from, to[ (triées, avec part du total). */
 export async function getCategoryBreakdown(
   householdId: string,

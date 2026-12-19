@@ -1,12 +1,26 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ChevronLeft, ChevronRight, Download, FileText } from "lucide-react"
-import { GroupedBars, ShareBars } from "@/components/charts"
+import { DailyBars, GroupedBars, ShareBars } from "@/components/charts"
 import { PageHeader } from "@/components/page-header"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  addMonths,
+  monthKey,
+  monthLabel,
+  monthStart,
+  parseMonthKey,
+} from "@/features/budgets/month"
 import { shortMonth } from "@/features/reports/period"
-import { getReport } from "@/features/reports/queries"
+import { getDailyExpenses, getReport } from "@/features/reports/queries"
 import { reportQuery, resolveReportRequest } from "@/features/reports/request"
 import { formatMoney } from "@/lib/money"
 import { cn } from "@/lib/utils"
@@ -49,6 +63,33 @@ export default async function ReportsPage({
   const { period, members, member } = await resolveReportRequest(householdId, raw)
   const cur = household.currency
   const report = await getReport(householdId, user.id, period, member?.id)
+
+  // graphique « jour par jour » : mois propre au graphique (?daily=AAAA-MM), indépendant de la période
+  // du rapport ; par défaut le mois de la période, ou le mois en cours / le dernier mois de l'année
+  const now = new Date()
+  const defaultDaily =
+    period.kind === "month"
+      ? period.from
+      : now >= period.from && now < period.to
+        ? monthStart(now)
+        : addMonths(period.to, -1)
+  const rawDaily = typeof raw.daily === "string" ? raw.daily : undefined
+  const dailyMonth = parseMonthKey(rawDaily) ?? defaultDaily
+  const dailyExpenses = await getDailyExpenses(householdId, user.id, dailyMonth, member?.id)
+  const dailyHref = (m: Date) =>
+    `/reports?${(() => {
+      const q = new URLSearchParams(reportQuery(period, member?.id ?? null))
+      q.set("daily", monthKey(m))
+      return q.toString()
+    })()}`
+  const dailyTotal = dailyExpenses.reduce((s, d) => s + d.total, 0)
+  const dailyPeak = dailyExpenses.reduce((a, b) => (b.total > a.total ? b : a), dailyExpenses[0])
+  const dayFormat = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  })
 
   const memberId = member?.id ?? null
   const href = (over: { period?: string; key?: string; member?: string | null }) => {
@@ -216,6 +257,52 @@ export default async function ReportsPage({
               label: shortMonth(m.month, i === 0 || m.month.getUTCMonth() === 0),
               a: m.income,
               b: m.expense,
+            }))}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Dépenses jour par jour</CardTitle>
+          <CardDescription>
+            {dailyTotal === 0
+              ? "Aucune dépense ce mois-ci."
+              : `Total : ${formatMoney(dailyTotal, cur)} · jour le plus dépensier : ${dailyPeak.day} ${shortMonth(dailyMonth)} (${formatMoney(dailyPeak.total, cur)})`}
+          </CardDescription>
+          <CardAction>
+            <nav aria-label="Mois du graphique" className="flex items-center gap-2">
+              <Link
+                href={dailyHref(addMonths(dailyMonth, -1))}
+                aria-label="Mois précédent"
+                className={buttonVariants({ variant: "outline", size: "icon-sm" })}
+              >
+                <ChevronLeft className="size-4" />
+              </Link>
+              <span className="min-w-28 text-center text-sm font-medium capitalize">
+                {monthLabel(dailyMonth)}
+              </span>
+              <Link
+                href={dailyHref(addMonths(dailyMonth, 1))}
+                aria-label="Mois suivant"
+                className={buttonVariants({ variant: "outline", size: "icon-sm" })}
+              >
+                <ChevronRight className="size-4" />
+              </Link>
+            </nav>
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          <DailyBars
+            width={900}
+            currency={cur}
+            title={`Dépenses par jour, ${monthLabel(dailyMonth)}`}
+            data={dailyExpenses.map((d) => ({
+              day: d.day,
+              label: dayFormat.format(
+                new Date(Date.UTC(dailyMonth.getUTCFullYear(), dailyMonth.getUTCMonth(), d.day)),
+              ),
+              value: d.total,
             }))}
           />
         </CardContent>

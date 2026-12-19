@@ -257,6 +257,162 @@ export function GroupedBars({
   )
 }
 
+export type DayDatum = { day: number; label: string; value: number }
+
+/** Dépenses jour par jour sur un mois : barres, moyenne en pointillés, infobulle avec cumul. */
+export function DailyBars({
+  data,
+  title,
+  currency,
+  width = DEFAULT_WIDTH,
+  className,
+}: {
+  data: DayDatum[]
+  title: string
+  currency: string
+  /** largeur du viewBox ≈ largeur d'affichage en pixels */
+  width?: number
+  className?: string
+}) {
+  const [active, setActive] = useState<number | null>(null)
+  const money = (n: number) => formatMoney(n, currency)
+  const plotW = width - PAD.left - PAD.right
+  const frame = niceScale(0, Math.max(...data.map((d) => d.value), 0))
+  const group = plotW / data.length
+  const bar = Math.max(2, Math.min(group * 0.68, 22))
+  const base = yOf(frame, 0)
+  const total = data.reduce((s, d) => s + d.value, 0)
+  const avg = data.length ? total / data.length : 0
+  const cumul = data.reduce<number[]>((acc, d) => [...acc, (acc.at(-1) ?? 0) + d.value], [])
+  const showLabel = (d: DayDatum) => d.day === 1 || d.day % 5 === 0 || d.day === data.length
+  const cx = (i: number) => PAD.left + group * i + group / 2
+  const cur = active === null ? null : data[active]
+  return (
+    <figure className={className}>
+      <div className="relative" onPointerLeave={() => setActive(null)}>
+        <svg
+          viewBox={`0 0 ${width} ${H}`}
+          role="img"
+          aria-label={title}
+          className="h-auto w-full"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <Grid frame={frame} width={width} />
+          {avg > 0 && (
+            <line
+              x1={PAD.left}
+              x2={width - PAD.right}
+              y1={yOf(frame, avg)}
+              y2={yOf(frame, avg)}
+              className="stroke-muted-foreground"
+              strokeDasharray="5 4"
+              strokeWidth={1.25}
+            />
+          )}
+          {data.map((d, i) => (
+            <g key={d.day}>
+              {active === i && (
+                <rect
+                  x={cx(i) - group / 2}
+                  y={PAD.top}
+                  width={group}
+                  height={PLOT_H}
+                  rx={4}
+                  className="fill-muted/60"
+                />
+              )}
+              <rect
+                x={cx(i) - bar / 2}
+                y={yOf(frame, d.value)}
+                width={bar}
+                height={Math.max(0, base - yOf(frame, d.value))}
+                rx={Math.min(3, bar / 2)}
+                className={cn(
+                  "fill-red-500 transition-opacity",
+                  active !== null && active !== i && "opacity-40",
+                )}
+              />
+              {showLabel(d) && (
+                <text
+                  x={cx(i)}
+                  y={H - 8}
+                  textAnchor="middle"
+                  className={cn(
+                    "fill-muted-foreground text-[12px]",
+                    active === i && "fill-foreground font-medium",
+                  )}
+                >
+                  {d.day}
+                </text>
+              )}
+              <rect
+                x={cx(i) - group / 2}
+                y={0}
+                width={group}
+                height={H}
+                fill="transparent"
+                tabIndex={0}
+                role="presentation"
+                className="cursor-pointer outline-none"
+                onPointerEnter={() => setActive(i)}
+                onPointerDown={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onBlur={() => setActive(null)}
+              />
+            </g>
+          ))}
+        </svg>
+        {cur && active !== null && (
+          <Tooltip
+            x={(cx(active) / width) * 100}
+            y={(Math.min(yOf(frame, cur.value), base - 4) / H) * 100}
+          >
+            <p className="mb-1 font-medium capitalize">{cur.label}</p>
+            <p className="flex items-center justify-between gap-4">
+              <span className="flex items-center gap-1.5">
+                <Swatch className="bg-red-500" /> Dépenses
+              </span>
+              <span className="font-medium tabular-nums">{money(cur.value)}</span>
+            </p>
+            <p className="text-muted-foreground mt-1 flex items-center justify-between gap-4 border-t pt-1">
+              <span>Cumul du mois</span>
+              <span className="font-medium tabular-nums">{money(cumul[active])}</span>
+            </p>
+          </Tooltip>
+        )}
+      </div>
+      <figcaption className="text-muted-foreground mt-1 flex justify-center gap-4 text-xs">
+        <span className="flex items-center gap-1.5">
+          <Swatch className="bg-red-500" /> Dépenses du jour
+        </span>
+        {avg > 0 && (
+          <span className="flex items-center gap-1.5">
+            <span className="border-muted-foreground w-4 border-t border-dashed" /> Moyenne :{" "}
+            {money(Math.round(avg * 100) / 100)} / jour
+          </span>
+        )}
+      </figcaption>
+      <table className="sr-only">
+        <caption>{title}</caption>
+        <thead>
+          <tr>
+            <th>Jour</th>
+            <th>Dépenses</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((d) => (
+            <tr key={d.day}>
+              <td>{d.label}</td>
+              <td>{money(d.value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  )
+}
+
 export type PointDatum = { label: string; value: number }
 
 /** Courbe avec aire (ex. évolution du solde) ; survol = repère vertical + valeur du mois. */
