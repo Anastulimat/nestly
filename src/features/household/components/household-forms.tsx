@@ -12,7 +12,7 @@ import { createInvitationAction, renameHouseholdAction } from "../actions"
 export function RenameForm({ name }: { name: string }) {
   const [state, action, pending] = useActionState(renameHouseholdAction, undefined)
   return (
-    <ActionForm action={action} className="grid max-w-sm gap-4">
+    <ActionForm action={action} className="grid gap-4 md:max-w-md">
       <Field label="Nom du foyer" name="name" defaultValue={name} required state={state} />
       <FormStatus state={state} />
       <Button type="submit" disabled={pending} className="w-fit">
@@ -25,19 +25,21 @@ export function RenameForm({ name }: { name: string }) {
 export function InviteForm() {
   const [state, action, pending] = useActionState(createInvitationAction, undefined)
   return (
-    <ActionForm action={action} className="grid max-w-sm gap-4">
-      <Field label="E-mail de la personne" name="email" type="email" required state={state} />
-      <div className="grid gap-2">
-        <Label htmlFor="role">Rôle</Label>
-        <SelectInput
-          id="role"
-          name="role"
-          defaultValue="MEMBER"
-          options={(["MEMBER", "CHILD", "ADMIN"] as const).map((r) => ({
-            value: r,
-            label: ROLE_LABELS[r],
-          }))}
-        />
+    <ActionForm action={action} className="grid gap-4">
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <Field label="E-mail de la personne" name="email" type="email" required state={state} />
+        <div className="grid gap-2">
+          <Label htmlFor="role">Rôle</Label>
+          <SelectInput
+            id="role"
+            name="role"
+            defaultValue="MEMBER"
+            options={(["MEMBER", "CHILD", "ADMIN"] as const).map((r) => ({
+              value: r,
+              label: ROLE_LABELS[r],
+            }))}
+          />
+        </div>
       </div>
       <FormStatus state={state} />
       {state?.link && (
