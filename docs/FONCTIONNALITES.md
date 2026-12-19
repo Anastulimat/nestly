@@ -57,6 +57,11 @@ Priorité indicative : ⭐ forte valeur au quotidien · ⭐⭐ confort · ⭐⭐
   - ✅ Suggestions « À classer » : descriptions fréquentes encore sans catégorie, un clic pour en faire une règle
   - 💡 ⭐⭐ Changer manuellement l'ordre de priorité des règles
 - 🔜 ⭐ Bouton « Rendre récurrente » sur une transaction existante
+- 💡 ⭐⭐ Vue « Graphiques » sur la page Transactions : bascule Liste / Graphiques (liste par défaut) appliquant les mêmes filtres à tout le jeu filtré, pas seulement à la page affichée
+  - Évolution dans le temps (revenus, dépenses, solde par jour ou par mois selon la période)
+  - Répartition par catégorie (anneau) cliquable pour filtrer le tableau sur la catégorie
+  - Top des dépenses ou répartition par membre
+  - Infobulles au survol, comme sur le tableau de bord ; éviter de dupliquer les graphiques déjà présents dans le tableau de bord et les rapports
 - 💡 ⭐ Regroupement par jour avec sous-total (« Aujourd'hui », « Hier »)
 - 💡 ⭐ Transactions fractionnées (un ticket réparti sur plusieurs catégories)
 - 💡 ⭐ Pièces jointes : photo de ticket ou de facture
