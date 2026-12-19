@@ -1,6 +1,7 @@
 "use server"
 
 import { hash, verify } from "@node-rs/argon2"
+import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
 import { safeNext, zodErrors, type ActionState } from "@/lib/action"
@@ -118,6 +119,8 @@ export async function updateProfileAction(
   const parsed = profileSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return zodErrors(parsed.error)
   await db.user.update({ where: { id: user.id }, data: { name: parsed.data.name } })
+  // le nom apparaît dans la barre latérale et les listes de membres : on rafraîchit toutes les pages
+  revalidatePath("/", "layout")
   return { success: "Profil mis à jour." }
 }
 
