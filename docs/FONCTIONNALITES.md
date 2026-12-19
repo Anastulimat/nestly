@@ -114,6 +114,10 @@ Priorité indicative : ⭐ forte valeur au quotidien · ⭐⭐ confort · ⭐⭐
 - 💡 ⭐⭐ Célébration à l'atteinte d'un objectif
 - 💡 ⭐⭐ Objectifs partagés avec contribution par membre
 - 💡 ⭐⭐⭐ Simulation avec intérêts (livret, placement)
+- 💡 ⭐⭐ Page « Épargne » dédiée, à créer seulement si elle apporte du contenu absent des objectifs, des comptes et du tableau de bord (sinon doublon dans le menu)
+  - Étape 1 : section « Vue d'ensemble » sur la page Objectifs (taux d'épargne mensuel et tendance, évolution du solde épargne)
+  - Étape 2, quand ces blocs prennent de la place : page « Épargne » avec les objectifs en onglet ou sous-section
+  - Contenu visé : taux d'épargne dans le temps, évolution du solde de chaque compte épargne, fonds d'urgence (mois de dépenses couverts), versement automatique vers un objectif, simulation avec intérêts (voir les idées correspondantes dans les sections Comptes, Planification et Tableau de bord)
 
 ## 7. Dettes et crédits
 
