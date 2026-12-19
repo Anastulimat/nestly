@@ -116,3 +116,31 @@ export function CategoryIcon({
     </span>
   )
 }
+
+/** Pastille douce : fond teinté de la couleur de la catégorie, texte assombri / éclairci selon le thème. */
+export function CategoryChip({
+  name,
+  icon,
+  color,
+  className,
+}: {
+  name: string
+  icon?: string | null
+  color?: string | null
+  className?: string
+}) {
+  const Icon = (icon && CATEGORY_ICONS[icon]) || Tag
+  const tint = color ?? "#64748b"
+  return (
+    <span
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-none font-medium ${className ?? ""}`}
+      style={{
+        backgroundColor: `${tint}22`,
+        color: `color-mix(in oklab, ${tint} 60%, var(--foreground))`,
+      }}
+    >
+      <Icon className="size-3.5 shrink-0" />
+      <span className="truncate">{name}</span>
+    </span>
+  )
+}

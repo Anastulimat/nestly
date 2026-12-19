@@ -31,7 +31,7 @@ import { TransactionFilters } from "@/features/transactions/components/filters"
 import { RowActions } from "@/features/transactions/components/row-actions"
 import { TransactionDialog } from "@/features/transactions/components/transaction-dialog"
 import { getTransactionsPage, PAGE_SIZE, parseFilters } from "@/features/transactions/queries"
-import { CategoryIcon } from "@/lib/category-icons"
+import { CategoryChip } from "@/lib/category-icons"
 import { db } from "@/lib/db"
 import { formatMoney } from "@/lib/money"
 import { canWrite } from "@/lib/permissions"
@@ -253,10 +253,11 @@ export default async function TransactionsPage({
                           <ArrowLeftRight className="size-3" /> Virement
                         </Badge>
                       ) : t.category ? (
-                        <span className="flex items-center gap-2">
-                          <CategoryIcon name={t.category.icon} color={t.category.color} />{" "}
-                          {t.category.name}
-                        </span>
+                        <CategoryChip
+                          name={t.category.name}
+                          icon={t.category.icon}
+                          color={t.category.color}
+                        />
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
