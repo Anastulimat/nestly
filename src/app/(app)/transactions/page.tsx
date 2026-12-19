@@ -154,6 +154,7 @@ export default async function TransactionsPage({
           <CardHeader>
             <CardDescription>Revenus</CardDescription>
             <CardTitle className="text-2xl text-emerald-600 tabular-nums dark:text-emerald-400">
+              {page.income > 0 && "+"}
               {formatMoney(page.income, cur)}
             </CardTitle>
           </CardHeader>
@@ -162,6 +163,7 @@ export default async function TransactionsPage({
           <CardHeader>
             <CardDescription>Dépenses</CardDescription>
             <CardTitle className="text-2xl text-red-600 tabular-nums dark:text-red-400">
+              {page.expense > 0 && "−"}
               {formatMoney(page.expense, cur)}
             </CardTitle>
           </CardHeader>
