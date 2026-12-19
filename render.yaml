@@ -1,0 +1,30 @@
+# Blueprint Render : https://render.com/docs/blueprint-spec
+# Base de données : PostgreSQL managé externe (Neon). Render ne propose qu'une base gratuite qui expire
+# au bout de 30 jours, d'où le choix d'une base externe.
+services:
+  - type: web
+    name: nestly
+    runtime: node
+    plan: free
+    region: frankfurt # proche d'une base Neon « AWS Europe (Frankfurt) »
+    # `--include=dev` : le build a besoin de TypeScript, Tailwind et Prisma (devDependencies).
+    # Les migrations s'appliquent avant le build (pas de « pre-deploy command » sur l'offre gratuite).
+    buildCommand: npm ci --include=dev && npx prisma migrate deploy && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # URL « pooled » de Neon (application)
+      - key: DATABASE_URL
+        sync: false
+      # URL directe de Neon (migrations)
+      - key: DIRECT_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      # https://<nom-du-service>.onrender.com, à renseigner après la première création
+      - key: APP_URL
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
