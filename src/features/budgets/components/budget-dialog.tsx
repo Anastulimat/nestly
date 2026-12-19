@@ -1,5 +1,6 @@
 "use client"
 
+import { Plus } from "lucide-react"
 import { useActionState, useState } from "react"
 import { toast } from "@/lib/toast"
 import { ActionForm } from "@/components/action-form"
@@ -15,9 +16,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { CategoryIcon } from "@/lib/category-icons"
+import { ColorSwatches } from "@/components/color-swatches"
+import { IconPicker } from "@/components/icon-picker"
+import { CATEGORY_COLORS, CategoryIcon } from "@/lib/category-icons"
+import { SUGGESTED_EXPENSE_CATEGORIES } from "@/lib/default-categories"
 import type { ActionState } from "@/lib/action"
 import { saveBudgetAction } from "../actions"
+import { NEW_CATEGORY } from "../schemas"
 
 export type BudgetCategory = {
   id: string
@@ -32,12 +37,16 @@ function BudgetForm({
   month,
   monthLabel,
   categories,
+  existingNames,
+  allowNewCategory,
   budget,
   onDone,
 }: {
   month: string
   monthLabel: string
   categories: BudgetCategory[]
+  existingNames: string[]
+  allowNewCategory: boolean
   budget?: EditableBudget
   onDone: () => void
 }) {
@@ -49,8 +58,18 @@ function BudgetForm({
     }
     return r
   }, undefined)
-  const [categoryId, setCategoryId] = useState(budget?.categoryId ?? categories[0]?.id ?? "")
+  const canCreate = allowNewCategory && !budget
+  const [categoryId, setCategoryId] = useState(
+    budget?.categoryId ?? categories[0]?.id ?? (canCreate ? NEW_CATEGORY : ""),
+  )
   const categoryError = state?.fieldErrors?.categoryId?.[0]
+  const isNew = categoryId === NEW_CATEGORY
+  const [newName, setNewName] = useState("")
+  const [newIcon, setNewIcon] = useState("tag")
+  const [newColor, setNewColor] = useState(CATEGORY_COLORS[0])
+  // suggestions : catégories courantes qui n'existent pas encore dans le foyer
+  const taken = new Set(existingNames.map((n) => n.toLowerCase()))
+  const suggestions = SUGGESTED_EXPENSE_CATEGORIES.filter((s) => !taken.has(s.name.toLowerCase()))
 
   return (
     <ActionForm action={action} className="grid gap-4">
@@ -66,20 +85,76 @@ function BudgetForm({
           disabled={!!budget}
           invalid={!!categoryError}
           placeholder="Choisir une catégorie"
-          options={categories.map((c) => ({
-            value: c.id,
-            label: c.name,
-            icon: (
-              <CategoryIcon
-                name={c.icon}
-                color={c.color}
-                className="flex size-6 items-center justify-center rounded-md [&_svg]:size-3.5"
-              />
-            ),
-          }))}
+          options={[
+            ...categories.map((c) => ({
+              value: c.id,
+              label: c.name,
+              icon: (
+                <CategoryIcon
+                  name={c.icon}
+                  color={c.color}
+                  className="flex size-6 items-center justify-center rounded-md [&_svg]:size-3.5"
+                />
+              ),
+            })),
+            ...(canCreate
+              ? [
+                  {
+                    value: NEW_CATEGORY,
+                    label: "Nouvelle catégorie…",
+                    icon: (
+                      <span className="bg-primary/10 text-primary flex size-6 items-center justify-center rounded-md">
+                        <Plus className="size-3.5" />
+                      </span>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
         />
         {categoryError && <p className="text-destructive text-sm">{categoryError}</p>}
       </div>
+      {isNew && (
+        <div className="bg-muted/40 grid gap-4 rounded-xl border p-3">
+          <Field
+            label="Nom de la nouvelle catégorie"
+            name="newName"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="Ex. Assurances"
+            required
+            state={state}
+          />
+          {suggestions.length > 0 && (
+            <div className="grid gap-2">
+              <span className="text-muted-foreground text-xs">Suggestions</span>
+              <div className="flex flex-wrap gap-1.5">
+                {suggestions.map((s) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    onClick={() => {
+                      setNewName(s.name)
+                      setNewIcon(s.icon)
+                      setNewColor(s.color)
+                    }}
+                    className="hover:bg-accent inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+                  >
+                    <span
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: s.color }}
+                      aria-hidden
+                    />
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <IconPicker value={newIcon} onChange={setNewIcon} name="newIcon" />
+          <ColorSwatches value={newColor} onChange={setNewColor} name="newColor" />
+        </div>
+      )}
       <Field
         label="Montant du budget (€)"
         name="amount"
@@ -104,7 +179,7 @@ function BudgetForm({
         </span>
       </label>
       <FormStatus state={state} />
-      <Button type="submit" disabled={pending || !categoryId}>
+      <Button type="submit" disabled={pending || !categoryId || (isNew && !newName.trim())}>
         {budget ? "Enregistrer" : `Créer le budget de ${monthLabel}`}
       </Button>
     </ActionForm>
@@ -115,12 +190,18 @@ export function BudgetDialog({
   month,
   monthLabel,
   categories,
+  existingNames = [],
+  allowNewCategory = false,
   budget,
   trigger,
 }: {
   month: string
   monthLabel: string
   categories: BudgetCategory[]
+  /** noms des catégories de dépense déjà présentes (pour ne proposer que les suggestions manquantes) */
+  existingNames?: string[]
+  /** affiche « Nouvelle catégorie… » dans la liste */
+  allowNewCategory?: boolean
   budget?: EditableBudget
   trigger: React.ReactElement
 }) {
@@ -139,6 +220,8 @@ export function BudgetDialog({
           month={month}
           monthLabel={monthLabel}
           categories={categories}
+          existingNames={existingNames}
+          allowNewCategory={allowNewCategory}
           budget={budget}
           onDone={() => setOpen(false)}
         />

@@ -8,9 +8,11 @@ import { CATEGORY_COLORS, COLOR_NAMES } from "@/lib/category-icons"
 export function ColorSwatches({
   value,
   onChange,
+  name = "color",
 }: {
   value: string
   onChange: (color: string) => void
+  name?: string
 }) {
   // une couleur héritée hors palette reste sélectionnable
   const colors = CATEGORY_COLORS.includes(value) ? CATEGORY_COLORS : [value, ...CATEGORY_COLORS]
@@ -22,7 +24,7 @@ export function ColorSwatches({
           <label key={c} className="cursor-pointer" title={COLOR_NAMES[c] ?? c}>
             <input
               type="radio"
-              name="color"
+              name={name}
               value={c}
               checked={value === c}
               onChange={() => onChange(c)}

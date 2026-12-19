@@ -82,13 +82,18 @@ export default async function BudgetsPage({
   const over = items.filter((i) => i.status === "over")
   const warning = items.filter((i) => i.status === "warning")
 
+  // toutes les catégories de dépense du foyer (avec ou sans budget ce mois-ci)
+  const existingNames = [...items.map((i) => i.category.name), ...freeCategories.map((c) => c.name)]
+
   const addButton = (
     <BudgetDialog
       month={key}
       monthLabel={label}
       categories={freeCategories}
+      existingNames={existingNames}
+      allowNewCategory
       trigger={
-        <Button disabled={freeCategories.length === 0}>
+        <Button>
           <Plus className="size-4" /> Nouveau budget
         </Button>
       }

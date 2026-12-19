@@ -2,6 +2,9 @@ import { z } from "zod"
 import { moneyInput } from "@/lib/money"
 import { parseMonthKey } from "./month"
 
+/** Valeur du champ `categoryId` quand l'utilisateur crée une nouvelle catégorie depuis le budget. */
+export const NEW_CATEGORY = "__new__"
+
 export const monthSchema = z
   .string()
   .refine((v) => parseMonthKey(v) !== null, "Mois invalide")

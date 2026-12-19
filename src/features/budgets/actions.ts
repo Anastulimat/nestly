@@ -1,16 +1,20 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
 import { db } from "@/lib/db"
 import { zodErrors, type ActionState } from "@/lib/action"
+import { categorySchema } from "@/features/categories/schemas"
 import { requireMembership } from "@/server/auth"
 import { addMonths } from "./month"
-import { budgetSchema, monthSchema } from "./schemas"
+import { budgetSchema, monthSchema, NEW_CATEGORY } from "./schemas"
 
 const refresh = () => {
   revalidatePath("/budgets")
   revalidatePath("/dashboard")
 }
+
+const newCategorySchema = categorySchema.pick({ name: true, icon: true, color: true })
 
 /** Crée ou met à jour le budget d'une catégorie de dépense pour un mois. */
 export async function saveBudgetAction(_: ActionState, formData: FormData): Promise<ActionState> {
@@ -18,6 +22,47 @@ export async function saveBudgetAction(_: ActionState, formData: FormData): Prom
   const parsed = budgetSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return zodErrors(parsed.error)
   const { categoryId, month, amount, rollover } = parsed.data
+
+  // « Nouvelle catégorie » : on crée la catégorie de dépense puis son budget en une seule étape
+  if (categoryId === NEW_CATEGORY) {
+    const nc = newCategorySchema.safeParse({
+      name: formData.get("newName"),
+      icon: formData.get("newIcon"),
+      color: formData.get("newColor"),
+    })
+    if (!nc.success) {
+      const fe = z.flattenError(nc.error).fieldErrors
+      return {
+        error: "Veuillez corriger les champs en erreur.",
+        fieldErrors: { newName: fe.name, newIcon: fe.icon, newColor: fe.color },
+      }
+    }
+    const taken = await db.category.findFirst({
+      where: {
+        householdId,
+        type: "EXPENSE",
+        name: { equals: nc.data.name, mode: "insensitive" },
+      },
+      select: { id: true },
+    })
+    if (taken)
+      return {
+        error: "Cette catégorie existe déjà : choisissez-la dans la liste.",
+        fieldErrors: { newName: ["Nom déjà utilisé"] },
+      }
+    await db.$transaction(async (tx) => {
+      const created = await tx.category.create({
+        data: { ...nc.data, type: "EXPENSE", householdId },
+        select: { id: true },
+      })
+      await tx.budget.create({
+        data: { householdId, categoryId: created.id, month, amount, rollover },
+      })
+    })
+    for (const p of ["/settings/categories", "/transactions"]) revalidatePath(p)
+    refresh()
+    return { success: "Catégorie et budget créés." }
+  }
 
   const category = await db.category.findFirst({
     where: { id: categoryId, householdId, type: "EXPENSE" },
