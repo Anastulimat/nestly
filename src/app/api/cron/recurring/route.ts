@@ -7,9 +7,10 @@ import { generateDue } from "@/server/recurring"
  *   curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/recurring
  *
  * Facultatif : les transactions échues sont aussi créées à la première visite de chaque foyer.
+ * Sur Vercel, `vercel.json` déclenche la même route en GET (avec `Authorization: Bearer $CRON_SECRET`).
  * Désactivé (404) tant que `CRON_SECRET` n'est pas défini.
  */
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const secret = process.env.CRON_SECRET
   if (!secret || secret.length < 16) return new NextResponse(null, { status: 404 })
 
@@ -21,3 +22,6 @@ export async function POST(request: Request) {
   const result = await generateDue()
   return NextResponse.json(result)
 }
+
+export const POST = handle
+export const GET = handle
