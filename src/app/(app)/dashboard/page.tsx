@@ -507,10 +507,11 @@ export default async function DashboardPage({
                 <CardTitle className="text-base">Revenus et dépenses</CardTitle>
                 <CardDescription>6 derniers mois</CardDescription>
               </CardHeader>
-              <CardContent className="flex flex-1 items-center">
+              <CardContent className="flex flex-1 flex-col">
                 <GroupedBars
+                  fill
                   currency={cur}
-                  className="w-full"
+                  className="w-full flex-1"
                   title="Revenus et dépenses des 6 derniers mois"
                   names={["Revenus", "Dépenses"]}
                   data={report.months.slice(-6).map((m) => ({

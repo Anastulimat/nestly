@@ -40,28 +40,37 @@ const H = 240
 const PAD = { top: 12, right: 12, bottom: 28, left: 48 }
 const PLOT_H = H - PAD.top - PAD.bottom
 
+const MIN_FILL_H = 240
+
 /**
- * Mesure la largeur réelle du conteneur et la renvoie comme largeur du `viewBox` : le SVG est alors
+ * Mesure la taille réelle du conteneur et la renvoie comme taille du `viewBox` : le SVG est alors
  * affiché à l'échelle 1:1, donc le texte des axes garde la même taille (en pixels) sur petit comme sur grand écran.
- * `fixed` force une largeur (comportement d'origine).
+ * `fixed` force une largeur ; `fill` fait aussi suivre la hauteur du conteneur (sinon hauteur fixe `H`).
  */
-function useChartWidth(fixed?: number) {
+function useChartWidth(fixed?: number, fill = false) {
   const ref = useRef<HTMLDivElement>(null)
-  const [measured, setMeasured] = useState(DEFAULT_WIDTH)
+  const [size, setSize] = useState({ w: DEFAULT_WIDTH, h: MIN_FILL_H })
   useEffect(() => {
     const el = ref.current
-    if (!el || fixed) return
-    const update = () => setMeasured(Math.max(MIN_WIDTH, Math.round(el.clientWidth)))
+    if (!el || (fixed && !fill)) return
+    const update = () => {
+      const w = Math.max(MIN_WIDTH, Math.round(el.clientWidth))
+      const h = Math.max(MIN_FILL_H, Math.round(el.clientHeight))
+      setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+    }
     update()
     const ro = new ResizeObserver(update)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [fixed])
-  return [ref, fixed ?? measured] as const
+  }, [fixed, fill])
+  return [ref, fixed ?? size.w, fill ? size.h : H] as const
 }
 
 type Frame = { lo: number; hi: number; values: number[] }
-const yOf = (f: Frame, v: number) => PAD.top + PLOT_H - ((v - f.lo) / (f.hi - f.lo)) * PLOT_H
+const yOf = (f: Frame, v: number, h = H) => {
+  const plotH = h - PAD.top - PAD.bottom
+  return PAD.top + plotH - ((v - f.lo) / (f.hi - f.lo)) * plotH
+}
 
 /** Infobulle positionnée en % du conteneur (suit l'échelle du SVG), bornée pour ne pas déborder. */
 function Tooltip({ x, y, children }: { x: number; y: number; children: ReactNode }) {
@@ -93,10 +102,12 @@ function Swatch({ className, color }: { className?: string; color?: string }) {
 function Grid({
   frame,
   width,
+  height = H,
   fmt = (v: number) => compact.format(v),
 }: {
   frame: Frame
   width: number
+  height?: number
   fmt?: (v: number) => string
 }) {
   return (
@@ -106,14 +117,14 @@ function Grid({
           <line
             x1={PAD.left}
             x2={width - PAD.right}
-            y1={yOf(frame, v)}
-            y2={yOf(frame, v)}
+            y1={yOf(frame, v, height)}
+            y2={yOf(frame, v, height)}
             className={v === 0 ? "stroke-muted-foreground/50" : "stroke-border"}
             strokeWidth={1}
           />
           <text
             x={PAD.left - 8}
-            y={yOf(frame, v)}
+            y={yOf(frame, v, height)}
             textAnchor="end"
             dominantBaseline="middle"
             className="fill-muted-foreground text-[12px]"
@@ -135,6 +146,7 @@ export function GroupedBars({
   title,
   currency,
   width: widthProp,
+  fill = false,
   className,
 }: {
   data: BarDatum[]
@@ -143,28 +155,34 @@ export function GroupedBars({
   currency: string
   /** largeur du viewBox ≈ largeur d'affichage en pixels */
   width?: number
+  /** remplit la hauteur du conteneur (qui doit avoir une hauteur définie : flex-1 ou grille étirée) */
+  fill?: boolean
   className?: string
 }) {
-  const [boxRef, width] = useChartWidth(widthProp)
+  const [boxRef, width, h] = useChartWidth(widthProp, fill)
   const [active, setActive] = useState<number | null>(null)
   const moneyEl = (n: number) => moneyNode(n, currency)
   const plotW = width - PAD.left - PAD.right
   const frame = niceScale(0, Math.max(...data.flatMap((d) => [d.a, d.b]), 0))
   const group = plotW / data.length
   const bar = Math.min(group * 0.32, 22)
-  const base = yOf(frame, 0)
+  const base = yOf(frame, 0, h)
   const cur = active === null ? null : data[active]
   return (
-    <figure className={className}>
-      <div ref={boxRef} className="relative" onPointerLeave={() => setActive(null)}>
+    <figure className={cn(fill && "flex flex-col", className)}>
+      <div
+        ref={boxRef}
+        className={cn("relative", fill && "min-h-60 flex-1")}
+        onPointerLeave={() => setActive(null)}
+      >
         <svg
-          viewBox={`0 0 ${width} ${H}`}
+          viewBox={`0 0 ${width} ${h}`}
           role="img"
           aria-label={title}
-          className="h-auto w-full"
+          className={fill ? "absolute inset-0 size-full" : "h-auto w-full"}
           preserveAspectRatio="xMidYMid meet"
         >
-          <Grid frame={frame} width={width} />
+          <Grid frame={frame} width={width} height={h} />
           {data.map((d, i) => {
             const cx = PAD.left + group * i + group / 2
             const dim = active !== null && active !== i
@@ -175,30 +193,30 @@ export function GroupedBars({
                     x={cx - group / 2 + 2}
                     y={PAD.top}
                     width={group - 4}
-                    height={PLOT_H}
+                    height={h - PAD.top - PAD.bottom}
                     rx={6}
                     className="fill-muted/60"
                   />
                 )}
                 <rect
                   x={cx - bar - 1}
-                  y={yOf(frame, d.a)}
+                  y={yOf(frame, d.a, h)}
                   width={bar}
-                  height={Math.max(0, base - yOf(frame, d.a))}
+                  height={Math.max(0, base - yOf(frame, d.a, h))}
                   rx={3}
                   className="fill-emerald-500"
                 />
                 <rect
                   x={cx + 1}
-                  y={yOf(frame, d.b)}
+                  y={yOf(frame, d.b, h)}
                   width={bar}
-                  height={Math.max(0, base - yOf(frame, d.b))}
+                  height={Math.max(0, base - yOf(frame, d.b, h))}
                   rx={3}
                   className="fill-red-500"
                 />
                 <text
                   x={cx}
-                  y={H - 8}
+                  y={h - 8}
                   textAnchor="middle"
                   className={cn(
                     "fill-muted-foreground text-[12px] capitalize",
@@ -212,7 +230,7 @@ export function GroupedBars({
                   x={cx - group / 2}
                   y={0}
                   width={group}
-                  height={H}
+                  height={h}
                   fill="transparent"
                   tabIndex={0}
                   role="presentation"
@@ -229,7 +247,7 @@ export function GroupedBars({
         {cur && active !== null && (
           <Tooltip
             x={((PAD.left + group * active + group / 2) / width) * 100}
-            y={(Math.min(yOf(frame, cur.a), yOf(frame, cur.b)) / H) * 100}
+            y={(Math.min(yOf(frame, cur.a, h), yOf(frame, cur.b, h)) / h) * 100}
           >
             <p className="mb-1 font-medium capitalize">{cur.label}</p>
             <p className="flex items-center justify-between gap-4">
