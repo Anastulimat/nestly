@@ -68,7 +68,15 @@ function Swatch({ className, color }: { className?: string; color?: string }) {
   )
 }
 
-function Grid({ frame, width }: { frame: Frame; width: number }) {
+function Grid({
+  frame,
+  width,
+  fmt = (v: number) => compact.format(v),
+}: {
+  frame: Frame
+  width: number
+  fmt?: (v: number) => string
+}) {
   return (
     <g>
       {frame.values.map((v) => (
@@ -88,7 +96,7 @@ function Grid({ frame, width }: { frame: Frame; width: number }) {
             dominantBaseline="middle"
             className="fill-muted-foreground text-[12px]"
           >
-            {compact.format(v)}
+            {fmt(v)}
           </text>
         </g>
       ))}
@@ -218,7 +226,9 @@ export function GroupedBars({
               <span
                 className={cn(
                   "font-medium tabular-nums",
-                  cur.a - cur.b >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive",
+                  cur.a - cur.b >= 0
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-destructive",
                 )}
               >
                 {money(Math.round((cur.a - cur.b) * 100) / 100)}
@@ -421,18 +431,22 @@ export function AreaLine({
   data,
   title,
   currency,
+  unit = "currency",
   width = DEFAULT_WIDTH,
   className,
 }: {
   data: PointDatum[]
   title: string
   currency: string
+  /** « percent » : valeurs en % (ex. taux d'épargne) au lieu de montants */
+  unit?: "currency" | "percent"
   /** largeur du viewBox ≈ largeur d'affichage en pixels */
   width?: number
   className?: string
 }) {
   const [active, setActive] = useState<number | null>(null)
-  const money = (n: number) => formatMoney(n, currency)
+  const percent = unit === "percent"
+  const money = (n: number) => (percent ? `${Math.round(n * 10) / 10} %` : formatMoney(n, currency))
   const plotW = width - PAD.left - PAD.right
   const values = data.map((d) => d.value)
   const frame = niceScale(Math.min(...values, 0), Math.max(...values, 0))
@@ -455,7 +469,7 @@ export function AreaLine({
           className="h-auto w-full"
           preserveAspectRatio="xMidYMid meet"
         >
-          <Grid frame={frame} width={width} />
+          <Grid frame={frame} width={width} fmt={percent ? (v) => `${v} %` : undefined} />
           <path d={area} className="fill-primary/15" />
           <path
             d={line}
@@ -568,7 +582,7 @@ export function ShareBars({
           key={d.id}
           tabIndex={0}
           className={cn(
-            "grid gap-1.5 rounded-lg px-2 py-1.5 text-sm outline-none transition",
+            "grid gap-1.5 rounded-lg px-2 py-1.5 text-sm transition outline-none",
             active === d.id && "bg-muted/60",
             active !== null && active !== d.id && "opacity-50",
           )}
@@ -670,7 +684,7 @@ export function DonutChart({
               key={d.id}
               tabIndex={0}
               className={cn(
-                "col-span-3 grid cursor-default grid-cols-subgrid items-center rounded-md px-1.5 py-1 outline-none transition",
+                "col-span-3 grid cursor-default grid-cols-subgrid items-center rounded-md px-1.5 py-1 transition outline-none",
                 active === d.id && "bg-muted/60",
                 active && active !== d.id && "opacity-50",
               )}

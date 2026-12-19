@@ -10,8 +10,12 @@ import { ContributionDialog } from "@/features/goals/components/contribution-dia
 import { GoalsSummary } from "@/features/goals/components/goals-summary"
 import { GoalDelete } from "@/features/goals/components/goal-delete"
 import { GoalDialog } from "@/features/goals/components/goal-dialog"
+import { SavingsOverview } from "@/features/goals/components/savings-overview"
 import type { ProjectionStatus } from "@/features/goals/projection"
 import { getGoals, HISTORY_SIZE } from "@/features/goals/queries"
+import { monthKey } from "@/features/budgets/month"
+import { resolvePeriod, shortMonth } from "@/features/reports/period"
+import { getBalanceSeries, getMonthlyFlows } from "@/features/reports/queries"
 import { CategoryIcon } from "@/lib/category-icons"
 import { db } from "@/lib/db"
 import { formatMoney } from "@/lib/money"
@@ -45,12 +49,17 @@ const fmtMonth = (d: Date) =>
   d.toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" })
 
 export default async function GoalsPage() {
-  const { membership, household, householdId } = await requireMembership()
+  const { user, membership, household, householdId } = await requireMembership()
   const writable = canWrite(membership.role)
   const cur = household.currency
 
-  const [overview, accounts] = await Promise.all([
+  // 12 derniers mois pour la vue d'ensemble (taux d'épargne et solde de l'épargne)
+  const period = resolvePeriod({})
+  const months = period.chartMonths
+  const [overview, flows, balance, accounts] = await Promise.all([
     getGoals(householdId),
+    getMonthlyFlows(householdId, user.id, months[0], period.to),
+    getBalanceSeries(householdId, user.id, months),
     db.account.findMany({
       where: { householdId, isShared: true, isArchived: false },
       select: { id: true, name: true },
@@ -58,6 +67,21 @@ export default async function GoalsPage() {
     }),
   ])
   const { items } = overview
+  const rates = months.map((m, i) => {
+    const f = flows.get(monthKey(m))
+    return {
+      label: shortMonth(m, i === 0 || m.getUTCMonth() === 0),
+      value: f && f.income > 0 ? Math.round(((f.income - f.expense) / f.income) * 1000) / 10 : null,
+    }
+  })
+  const savingsSeries = balance.savings.series
+  const hasSavings = savingsSeries.some((s) => s.balance !== 0)
+  const balances = hasSavings
+    ? savingsSeries.map((s, i) => ({
+        label: shortMonth(s.month, i === 0 || s.month.getUTCMonth() === 0),
+        value: s.balance,
+      }))
+    : []
 
   const addButton = (
     <GoalDialog
@@ -105,6 +129,8 @@ export default async function GoalsPage() {
             completed={overview.completed}
             currency={cur}
           />
+
+          <SavingsOverview rates={rates} balances={balances} currency={cur} />
 
           <div className="grid gap-4 md:grid-cols-2">
             {items.map((g) => {
