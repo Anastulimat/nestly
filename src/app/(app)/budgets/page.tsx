@@ -22,7 +22,7 @@ import { BudgetSummary } from "@/features/budgets/components/budget-summary"
 import { BudgetDialog } from "@/features/budgets/components/budget-dialog"
 import { addMonths, monthKey, monthLabel, monthStart, resolveMonth } from "@/features/budgets/month"
 import { countBudgets, getBudgetOverview, type BudgetItem } from "@/features/budgets/queries"
-import { CategoryIcon } from "@/lib/category-icons"
+import { CategoryChip } from "@/lib/category-icons"
 import { formatMoney } from "@/lib/money"
 import { canWrite } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
@@ -219,8 +219,11 @@ export default async function BudgetsPage({
                 >
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <CategoryIcon name={b.category.icon} color={b.category.color} />
-                      <span className="truncate">{b.category.name}</span>
+                      <CategoryChip
+                        name={b.category.name}
+                        icon={b.category.icon}
+                        color={b.category.color}
+                      />
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-xs font-medium",
@@ -323,10 +326,11 @@ export default async function BudgetsPage({
           <ul className="divide-y rounded-xl border">
             {unbudgeted.map((u) => (
               <li key={u.category.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <span className="flex items-center gap-2">
-                  <CategoryIcon name={u.category.icon} color={u.category.color} />
-                  {u.category.name}
-                </span>
+                <CategoryChip
+                  name={u.category.name}
+                  icon={u.category.icon}
+                  color={u.category.color}
+                />
                 <span className="flex items-center gap-3">
                   <span className="tabular-nums">{formatMoney(u.spent, cur)}</span>
                   {writable && (

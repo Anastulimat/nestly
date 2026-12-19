@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import {
+  ArrowLeftRight,
   AlertTriangle,
   ArrowDownRight,
   ArrowRight,
@@ -18,6 +19,7 @@ import {
 import { DonutChart, GroupedBars, Sparkline } from "@/components/charts"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
+import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -30,7 +32,7 @@ import { getBalanceSeries, getReport } from "@/features/reports/queries"
 import { getRecurring } from "@/features/recurring/queries"
 import { TransactionDialog } from "@/features/transactions/components/transaction-dialog"
 import { getTransactionsPage, parseFilters } from "@/features/transactions/queries"
-import { CategoryIcon } from "@/lib/category-icons"
+import { CategoryChip } from "@/lib/category-icons"
 import { db } from "@/lib/db"
 import { formatMoney } from "@/lib/money"
 import { canWrite } from "@/lib/permissions"
@@ -563,30 +565,28 @@ export default async function DashboardPage({
                   <ul className="flex flex-1 flex-col divide-y">
                     {lastItems.map((t) => (
                       <li key={t.id} className="flex flex-1 items-center gap-3 py-2.5 text-sm">
-                        {t.type === "TRANSFER" ? (
-                          <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-                            <ArrowRight className="size-4" />
-                          </span>
-                        ) : (
-                          <CategoryIcon
-                            name={t.category?.icon ?? null}
-                            color={t.category?.color ?? null}
-                            className="flex size-9 shrink-0 items-center justify-center rounded-lg"
-                          />
-                        )}
-                        <span className="grid min-w-0 flex-1">
+                        <span className="grid min-w-0 flex-1 gap-1">
                           <span className="truncate font-medium">{t.description}</span>
-                          <span className="text-muted-foreground truncate text-xs">
-                            {t.date.toLocaleDateString("fr-FR", {
-                              day: "numeric",
-                              month: "short",
-                              timeZone: "UTC",
-                            })}{" "}
-                            ·{" "}
-                            {t.type === "TRANSFER"
-                              ? "Virement"
-                              : (t.category?.name ?? "Sans catégorie")}{" "}
-                            · {t.account.name}
+                          <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
+                            <span className="shrink-0">
+                              {t.date.toLocaleDateString("fr-FR", {
+                                day: "numeric",
+                                month: "short",
+                                timeZone: "UTC",
+                              })}
+                            </span>
+                            {t.type === "TRANSFER" ? (
+                              <Badge variant="outline" className="shrink-0 gap-1">
+                                <ArrowLeftRight className="size-3" /> Virement
+                              </Badge>
+                            ) : (
+                              <CategoryChip
+                                name={t.category?.name ?? "Sans catégorie"}
+                                icon={t.category?.icon}
+                                color={t.category?.color}
+                              />
+                            )}
+                            <span className="truncate">{t.account.name}</span>
                           </span>
                         </span>
                         <span
@@ -650,14 +650,11 @@ export default async function DashboardPage({
                     budgetRows.map((b) => (
                       <div key={b.id} className="grid gap-1.5 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-2 font-medium">
-                            <CategoryIcon
-                              name={b.category.icon}
-                              color={b.category.color}
-                              className="flex size-6 shrink-0 items-center justify-center rounded-md [&_svg]:size-3.5"
-                            />
-                            <span className="truncate">{b.category.name}</span>
-                          </span>
+                          <CategoryChip
+                            name={b.category.name}
+                            icon={b.category.icon}
+                            color={b.category.color}
+                          />
                           <span className={cn("text-xs tabular-nums", STATUS[b.status].text)}>
                             {money(b.spent)} / {money(b.available)}
                           </span>

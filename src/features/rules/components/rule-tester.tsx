@@ -3,7 +3,7 @@
 import { ArrowRight, FlaskConical } from "lucide-react"
 import { useState } from "react"
 import { Input } from "@/components/ui/input"
-import { CategoryIcon } from "@/lib/category-icons"
+import { CategoryChip } from "@/lib/category-icons"
 import { cn } from "@/lib/utils"
 import { matchRule, type Rule } from "../match"
 
@@ -60,12 +60,7 @@ export function RuleTester({ rules, categories }: { rules: Rule[]; categories: C
         ) : cat && hit ? (
           <>
             <ArrowRight className="size-4" />
-            <CategoryIcon
-              name={cat.icon}
-              color={cat.color}
-              className="flex size-6 items-center justify-center rounded-md [&_svg]:size-3.5"
-            />
-            <span className="text-foreground font-medium">{cat.name}</span>
+            <CategoryChip name={cat.name} icon={cat.icon} color={cat.color} />
             <span>grâce à la règle « {hit.keyword} »</span>
           </>
         ) : (

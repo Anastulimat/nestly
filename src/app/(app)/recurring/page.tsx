@@ -17,7 +17,7 @@ import {
   type RuleStatus,
 } from "@/features/recurring/queries"
 import { FREQUENCIES } from "@/features/recurring/schedule"
-import { CategoryIcon } from "@/lib/category-icons"
+import { CategoryChip } from "@/lib/category-icons"
 import { db } from "@/lib/db"
 import { formatMoney } from "@/lib/money"
 import { canWrite } from "@/lib/permissions"
@@ -227,17 +227,13 @@ export default async function RecurringPage({
                       dim && "opacity-70",
                     )}
                   >
-                    {r.category ? (
-                      <CategoryIcon name={r.category.icon} color={r.category.color} />
-                    ) : (
-                      <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-                        {r.type === "TRANSFER" ? (
-                          <ArrowRight className="size-4" />
-                        ) : (
-                          <Repeat className="size-4" />
-                        )}
-                      </span>
-                    )}
+                    <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
+                      {r.type === "TRANSFER" ? (
+                        <ArrowRight className="size-4" />
+                      ) : (
+                        <Repeat className="size-4" />
+                      )}
+                    </span>
                     <span className="grid min-w-0 flex-1 basis-48">
                       <span className="flex items-center gap-2 font-medium">
                         <span className="truncate">{r.description}</span>
@@ -247,12 +243,20 @@ export default async function RecurringPage({
                           </Badge>
                         )}
                       </span>
-                      <span className="text-muted-foreground text-xs">
-                        {FREQUENCIES[r.frequency].label} ·{" "}
-                        {r.type === "TRANSFER"
-                          ? `${r.accountName} → ${r.toAccountName}`
-                          : r.accountName}
-                        {r.category && ` · ${r.category.name}`}
+                      <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                        <span>
+                          {FREQUENCIES[r.frequency].label} ·{" "}
+                          {r.type === "TRANSFER"
+                            ? `${r.accountName} → ${r.toAccountName}`
+                            : r.accountName}
+                        </span>
+                        {r.category && (
+                          <CategoryChip
+                            name={r.category.name}
+                            icon={r.category.icon}
+                            color={r.category.color}
+                          />
+                        )}
                       </span>
                       <span className="text-muted-foreground flex items-center gap-1 text-xs">
                         <CalendarClock className="size-3" />

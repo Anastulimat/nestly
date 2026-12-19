@@ -7,7 +7,7 @@ import { SelectInput } from "@/components/select-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { ActionState } from "@/lib/action"
-import { CategoryIcon } from "@/lib/category-icons"
+import { CategoryChip, CategoryIcon } from "@/lib/category-icons"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 import { createRuleAction, deleteRuleAction } from "../actions"
@@ -195,8 +195,7 @@ export function RulesWorkspace({
                     <ArrowRight className="text-muted-foreground size-4 shrink-0" />
                     {c && (
                       <span className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-                        {icon(c)}
-                        <span className="truncate">{c.name}</span>
+                        <CategoryChip name={c.name} icon={c.icon} color={c.color} />
                         {c.type === "INCOME" && (
                           <span className="text-muted-foreground text-xs font-normal">Revenu</span>
                         )}
