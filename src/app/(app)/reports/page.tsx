@@ -22,6 +22,7 @@ import {
 import { shortMonth } from "@/features/reports/period"
 import { getDailyExpenses, getReport } from "@/features/reports/queries"
 import { reportQuery, resolveReportRequest } from "@/features/reports/request"
+import { CategoryChip } from "@/lib/category-icons"
 import { formatMoney } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { requireMembership } from "@/server/auth"
@@ -324,6 +325,7 @@ export default async function ReportsPage({
               data={report.categories.map((c) => ({
                 id: c.id,
                 label: c.name,
+                icon: c.icon,
                 value: c.total,
                 color: c.color,
                 share: c.share,
@@ -354,7 +356,9 @@ export default async function ReportsPage({
                     const diff = c.total - c.previous
                     return (
                       <tr key={c.id}>
-                        <td className="py-2 pr-2">{c.name}</td>
+                        <td className="py-2 pr-2">
+                          <CategoryChip name={c.name} icon={c.icon} color={c.color} />
+                        </td>
                         <td className="text-muted-foreground py-2 text-right">
                           {formatMoney(c.previous, cur)}
                         </td>
@@ -436,9 +440,13 @@ export default async function ReportsPage({
                 <li key={e.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                   <span className="grid min-w-0">
                     <span className="truncate font-medium">{e.description}</span>
-                    <span className="text-muted-foreground text-xs">
-                      {e.date.toLocaleDateString("fr-FR", { timeZone: "UTC" })} ·{" "}
-                      {e.category ?? "Sans catégorie"}
+                    <span className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
+                      {e.date.toLocaleDateString("fr-FR", { timeZone: "UTC" })}
+                      <CategoryChip
+                        name={e.category ?? "Sans catégorie"}
+                        icon={e.categoryIcon}
+                        color={e.categoryColor}
+                      />
                     </span>
                   </span>
                   <span className="font-medium whitespace-nowrap text-red-600 tabular-nums dark:text-red-400">

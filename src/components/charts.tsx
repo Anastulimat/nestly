@@ -8,6 +8,7 @@
  * d'un composant serveur à un composant client).
  */
 import { useState, type ReactNode } from "react"
+import { CategoryChip } from "@/lib/category-icons"
 import { formatMoney } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
@@ -539,7 +540,14 @@ export function AreaLine({
   )
 }
 
-export type ShareDatum = { id: string; label: string; value: number; color: string; share: number }
+export type ShareDatum = {
+  id: string
+  label: string
+  value: number
+  color: string
+  share: number
+  icon?: string | null
+}
 
 /** Barres horizontales avec part du total (ex. dépenses par catégorie) ; survol = ligne mise en avant. */
 export function ShareBars({
@@ -569,14 +577,7 @@ export function ShareBars({
           onBlur={() => setActive(null)}
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-2">
-              <span
-                className="size-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: d.color }}
-                aria-hidden
-              />
-              <span className="truncate">{d.label}</span>
-            </span>
+            <CategoryChip name={d.label} icon={d.icon} color={d.color} />
             <span className="text-muted-foreground shrink-0 tabular-nums">
               {formatMoney(d.value, currency)} · {Math.round(d.share * 100)} %
             </span>

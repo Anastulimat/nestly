@@ -192,7 +192,7 @@ export async function getTopExpenses(
       date: true,
       description: true,
       amount: true,
-      category: { select: { name: true } },
+      category: { select: { name: true, icon: true, color: true } },
     },
   })
   return rows.map((r) => ({
@@ -201,6 +201,8 @@ export async function getTopExpenses(
     description: r.description,
     amount: r.amount.toNumber(),
     category: r.category?.name ?? null,
+    categoryIcon: r.category?.icon ?? null,
+    categoryColor: r.category?.color ?? null,
   }))
 }
 
