@@ -19,6 +19,7 @@ import { AccountDialog } from "@/features/accounts/components/account-dialog"
 import { TransferDialog } from "@/features/accounts/components/transfer-dialog"
 import { ACCOUNT_TYPES } from "@/features/accounts/constants"
 import { getBalances, visibleAccountsWhere } from "@/features/accounts/queries"
+import { CategoryChip } from "@/lib/category-icons"
 import { db } from "@/lib/db"
 import { moneyNode } from "@/components/money"
 import { canWrite } from "@/lib/permissions"
@@ -46,7 +47,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
     db.transaction.findMany({
       where: { householdId, OR: [{ accountId: id }, { toAccountId: id }] },
       include: {
-        category: { select: { name: true } },
+        category: { select: { name: true, icon: true, color: true } },
         account: { select: { name: true } },
         toAccount: { select: { name: true } },
       },
@@ -167,8 +168,14 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
                       <TableCell className="hidden sm:table-cell">
                         {t.type === "TRANSFER" ? (
                           <Badge variant="outline">Virement</Badge>
+                        ) : t.category ? (
+                          <CategoryChip
+                            name={t.category.name}
+                            icon={t.category.icon}
+                            color={t.category.color}
+                          />
                         ) : (
-                          (t.category?.name ?? "—")
+                          <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
                       <TableCell
