@@ -79,15 +79,18 @@ export async function createTransactionAction(
   return { success: "Transaction ajoutée." }
 }
 
+/**
+ * Transaction modifiable / supprimable : TOUS ses comptes doivent être visibles de l'utilisateur.
+ * Sinon un membre pourrait supprimer un virement qui débite le compte privé d'un autre.
+ */
 async function findEditable(id: string, householdId: string, userId: string) {
+  const visible = visibleAccountsWhere(householdId, userId)
   return db.transaction.findFirst({
     where: {
       id,
       householdId,
-      OR: [
-        { account: visibleAccountsWhere(householdId, userId) },
-        { toAccount: visibleAccountsWhere(householdId, userId) },
-      ],
+      account: visible,
+      OR: [{ toAccountId: null }, { toAccount: visible }],
     },
   })
 }

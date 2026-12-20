@@ -1,5 +1,6 @@
 import "server-only"
 import { Prisma } from "@/generated/prisma/client"
+import { accountNameSelect, maskAccountName } from "@/features/accounts/queries"
 import { db } from "@/lib/db"
 import { filtersSchema, type Filters } from "./schemas"
 
@@ -58,8 +59,8 @@ export async function getTransactionsPage(householdId: string, userId: string, f
       take: PAGE_SIZE,
       include: {
         category: { select: { id: true, name: true, color: true, icon: true } },
-        account: { select: { name: true } },
-        toAccount: { select: { name: true } },
+        account: { select: accountNameSelect },
+        toAccount: { select: accountNameSelect },
         createdBy: { select: { name: true } },
       },
     }),
@@ -86,7 +87,11 @@ export async function getTransactionsPage(householdId: string, userId: string, f
   }
   return {
     total,
-    items,
+    items: items.map((t) => ({
+      ...t,
+      account: maskAccountName(t.account, userId)!,
+      toAccount: maskAccountName(t.toAccount, userId),
+    })),
     /** résultat net (revenus − dépenses) de chaque jour, clé AAAA-MM-JJ ; les virements sont ignorés */
     daily,
     income: sum("INCOME"),

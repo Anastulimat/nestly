@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
 import { safeNext, zodErrors, type ActionState } from "@/lib/action"
 import { createSession, destroySession } from "@/server/session"
-import { requireUser, setActiveHousehold } from "@/server/auth"
+import { getCurrentUser, requireUser, setActiveHousehold } from "@/server/auth"
 import { createHouseholdFor } from "@/server/household"
 import { acceptInvitation, findValidInvitation } from "@/server/invitations"
 import {
@@ -84,6 +84,11 @@ export async function registerAction(_: ActionState, formData: FormData): Promis
 }
 
 export async function logoutAction() {
+  // Le jeton est sans état : on incrémente la version pour qu'un cookie copié ne serve plus.
+  // (les autres appareils sont aussi déconnectés)
+  const user = await getCurrentUser()
+  if (user)
+    await db.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } })
   await destroySession()
   redirect("/login")
 }

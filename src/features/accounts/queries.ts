@@ -11,6 +11,24 @@ export const visibleAccountsWhere = (
   OR: [{ isShared: true }, { ownerId: userId }],
 })
 
+/** Nom affiché à la place de celui d'un compte privé d'un autre membre. */
+export const HIDDEN_ACCOUNT_NAME = "Compte privé"
+
+/** Champs à sélectionner pour pouvoir masquer le nom d'un compte (voir `maskAccountName`). */
+export const accountNameSelect = { name: true, isShared: true, ownerId: true } as const
+
+/**
+ * Un virement entre un compte privé et un compte commun est visible de tous les membres :
+ * le nom du compte privé d'un autre membre ne doit pas fuiter.
+ */
+export function maskAccountName<
+  A extends { name: string; isShared: boolean; ownerId: string | null },
+>(account: A | null, userId: string) {
+  if (!account) return null
+  const visible = account.isShared || account.ownerId === userId
+  return { name: visible ? account.name : HIDDEN_ACCOUNT_NAME }
+}
+
 /** Solde = solde initial + revenus − dépenses − virements sortants + virements entrants. */
 export async function getBalances(householdId: string, accountIds: string[]) {
   if (accountIds.length === 0) return new Map<string, Prisma.Decimal>()

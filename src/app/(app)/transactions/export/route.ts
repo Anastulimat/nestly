@@ -1,5 +1,6 @@
 import { buildWhere, parseFilters } from "@/features/transactions/queries"
 import { csvNumber, csvText, toCsv } from "@/lib/csv"
+import { accountNameSelect, maskAccountName } from "@/features/accounts/queries"
 import { db } from "@/lib/db"
 import { requireMembership } from "@/server/auth"
 
@@ -23,8 +24,8 @@ export async function GET(request: Request) {
     take: MAX_ROWS,
     include: {
       category: { select: { name: true } },
-      account: { select: { name: true } },
-      toAccount: { select: { name: true } },
+      account: { select: accountNameSelect },
+      toAccount: { select: accountNameSelect },
       createdBy: { select: { name: true } },
     },
   })
@@ -48,8 +49,8 @@ export async function GET(request: Request) {
       TYPE_LABEL[t.type],
       csvNumber(t.type === "EXPENSE" ? -t.amount.toNumber() : t.amount.toNumber()),
       csvText(t.category?.name ?? ""),
-      csvText(t.account.name),
-      csvText(t.toAccount?.name ?? ""),
+      csvText(maskAccountName(t.account, user.id)!.name),
+      csvText(maskAccountName(t.toAccount, user.id)?.name ?? ""),
       csvText(t.tags.join(", ")),
       csvText(t.note ?? ""),
       csvText(t.createdBy.name),

@@ -103,7 +103,7 @@ export async function transferAction(_: ActionState, formData: FormData): Promis
       isArchived: false,
       ...visibleAccountsWhere(householdId, user.id),
     },
-    select: { id: true, name: true },
+    select: { id: true, name: true, isShared: true },
   })
   const from = accounts.find((a) => a.id === fromId)
   const to = accounts.find((a) => a.id === toId)
@@ -117,7 +117,10 @@ export async function transferAction(_: ActionState, formData: FormData): Promis
       toAccountId: toId,
       amount,
       date: new Date(date),
-      description: description || `Virement ${from.name} → ${to.name}`,
+      // un compte privé ne doit pas apparaître dans le libellé, visible de tous les membres
+      description:
+        description ||
+        (from.isShared && to.isShared ? `Virement ${from.name} → ${to.name}` : "Virement"),
       createdById: user.id,
     },
   })
