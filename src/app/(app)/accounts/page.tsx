@@ -1,5 +1,14 @@
 import type { Metadata } from "next"
-import { ArrowLeftRight, Banknote, Landmark, PiggyBank, Plus, Wallet } from "lucide-react"
+import {
+  ArrowLeftRight,
+  Banknote,
+  Landmark,
+  Lock,
+  PiggyBank,
+  Plus,
+  Users,
+  Wallet,
+} from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
@@ -23,12 +32,16 @@ export default async function AccountsPage() {
   const archived = accounts.filter((a) => a.isArchived)
   const shared = active.filter((a) => a.isShared)
   const priv = active.filter((a) => !a.isShared)
-  const sum = (types: string[]) =>
-    active.filter((a) => types.includes(a.type)).reduce((s, a) => s + a.balance.toNumber(), 0)
+  const sum = (types: string[], scope?: boolean) =>
+    active
+      .filter((a) => types.includes(a.type) && (scope === undefined || a.isShared === scope))
+      .reduce((s, a) => s + a.balance.toNumber(), 0)
   const total = active.reduce((s, a) => s + a.balance.toNumber(), 0)
   const cur = household.currency
-  const available = sum(["CHECKING", "CASH", "CREDIT_CARD"])
-  const savings = sum(["SAVINGS", "INVESTMENT"])
+  const AVAILABLE = ["CHECKING", "CASH", "CREDIT_CARD"]
+  const SAVINGS = ["SAVINGS", "INVESTMENT"]
+  const available = sum(AVAILABLE)
+  const savings = sum(SAVINGS)
   // part de chaque bloc dans les soldes positifs (une carte en négatif ne fausse pas la barre)
   const base = Math.max(available, 0) + Math.max(savings, 0)
   const pct = (v: number) => (base > 0 ? Math.round((Math.max(v, 0) / base) * 100) : 0)
@@ -143,6 +156,8 @@ export default async function AccountsPage() {
                       label: "Disponible",
                       hint: "Courant, espèces, cartes",
                       value: available,
+                      shared: sum(AVAILABLE, true),
+                      private: sum(AVAILABLE, false),
                       icon: Banknote,
                       tone: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
                     },
@@ -150,6 +165,8 @@ export default async function AccountsPage() {
                       label: "Épargne et placements",
                       hint: "Livrets, investissements",
                       value: savings,
+                      shared: sum(SAVINGS, true),
+                      private: sum(SAVINGS, false),
                       icon: PiggyBank,
                       tone: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
                     },
@@ -177,6 +194,20 @@ export default async function AccountsPage() {
                           </span>
                         </span>
                         <span className="text-muted-foreground text-xs">{t.hint}</span>
+                        <span className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 text-xs">
+                          <span className="flex items-center gap-1">
+                            <Users className="size-3" /> Commun{" "}
+                            <span className="text-foreground font-medium tabular-nums">
+                              {moneyNode(t.shared, cur)}
+                            </span>
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Lock className="size-3" /> Privé{" "}
+                            <span className="text-foreground font-medium tabular-nums">
+                              {moneyNode(t.private, cur)}
+                            </span>
+                          </span>
+                        </span>
                       </div>
                     </div>
                   ))}

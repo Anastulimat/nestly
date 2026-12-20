@@ -10,13 +10,15 @@ import {
   BarChart3,
   CalendarClock,
   LineChart,
+  Lock,
   PiggyBank,
   Plus,
   TrendingDown,
   TrendingUp,
+  Users,
   Wallet,
 } from "lucide-react"
-import { DonutChart, GroupedBars, Sparkline } from "@/components/charts"
+import { DonutChart, DualSparkline, GroupedBars, Sparkline } from "@/components/charts"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
@@ -122,7 +124,6 @@ export default async function DashboardPage({
   const { denied } = await searchParams
   const writable = canWrite(membership.role)
   const cur = household.currency
-  const money = (n: Parameters<typeof formatMoney>[0]) => formatMoney(n, cur)
   const moneyEl = (n: Parameters<typeof formatMoney>[0]) => moneyNode(n, cur)
   const period = resolvePeriod({})
   const now = new Date()
@@ -161,12 +162,17 @@ export default async function DashboardPage({
     const values = g.series.map((x) => x.balance)
     return {
       current: g.current,
+      split: g.split,
       values,
       labels: g.series.map((x) => shortMonth(x.month, true)),
       delta:
         values.length >= 2 ? Math.round((g.current - values[values.length - 2]) * 100) / 100 : 0,
     }
   }
+  // résultat net (revenus − dépenses) de chaque mois, pour la courbe de la carte « Résultat du mois »
+  const incomeValues = report.months.map((m) => m.income)
+  const expenseValues = report.months.map((m) => m.expense)
+  const resultLabels = report.months.map((m) => shortMonth(m.month, true))
   const available = group(balance.available)
   const savings = group(balance.savings)
   const totalDelta = Math.round((available.delta + savings.delta) * 100) / 100
@@ -365,6 +371,37 @@ export default async function DashboardPage({
                         : `${g.data.delta > 0 ? "En hausse" : "En baisse"} ce mois-ci`}
                     </span>
                   </div>
+                  <dl className="grid grid-cols-2 gap-2 text-xs">
+                    {[
+                      {
+                        label: "Commun",
+                        icon: Users,
+                        value: g.data.split.shared,
+                      },
+                      {
+                        label: "Privé",
+                        icon: Lock,
+                        value: g.data.split.private,
+                      },
+                    ].map((s) => (
+                      <div
+                        key={s.label}
+                        className="bg-muted/60 grid gap-0.5 rounded-lg px-2.5 py-1.5"
+                      >
+                        <dt className="text-muted-foreground flex items-center gap-1">
+                          <s.icon className="size-3" /> {s.label}
+                        </dt>
+                        <dd
+                          className={cn(
+                            "font-semibold tabular-nums",
+                            s.value < 0 && "text-destructive",
+                          )}
+                        >
+                          {moneyEl(s.value)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
                   <div className="grid gap-1">
                     <Sparkline
                       values={g.data.values}
@@ -375,10 +412,6 @@ export default async function DashboardPage({
                       fillClass={g.fill}
                       dotClass={g.dot}
                     />
-                    <div className="text-muted-foreground flex justify-between text-[11px]">
-                      <span>12 mois</span>
-                      <span>aujourd&apos;hui</span>
-                    </div>
                   </div>
                 </Link>
               ))}
@@ -435,45 +468,35 @@ export default async function DashboardPage({
                         : "Vous dépensez plus que vous ne gagnez."}
                   </span>
                 </div>
-                <div className="grid gap-2.5">
-                  <div
-                    className="bg-muted flex h-2 overflow-hidden rounded-full"
-                    role="img"
-                    aria-label={`Revenus ${money(income)}, dépenses ${money(expense)}`}
-                  >
-                    <div
-                      className="bg-emerald-500"
-                      style={{
-                        width: `${income + expense > 0 ? (income / (income + expense)) * 100 : 0}%`,
-                      }}
-                    />
-                    <div
-                      className="bg-red-500"
-                      style={{
-                        width: `${income + expense > 0 ? (expense / (income + expense)) * 100 : 0}%`,
-                      }}
-                    />
+                <dl className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="bg-muted/60 grid gap-0.5 rounded-lg px-2.5 py-1.5">
+                    <dt className="text-muted-foreground flex items-center gap-1">
+                      <span className="size-2 rounded-full bg-emerald-500" /> Revenus
+                    </dt>
+                    <dd className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="font-semibold tabular-nums">{moneyEl(income)}</span>
+                      <Trend value={incomeTrend} goodWhenUp />
+                    </dd>
                   </div>
-                  <dl className="grid gap-1 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <dt className="flex items-center gap-1.5">
-                        <span className="size-2 rounded-full bg-emerald-500" /> Revenus
-                      </dt>
-                      <dd className="flex items-center gap-2">
-                        <Trend value={incomeTrend} goodWhenUp />
-                        <span className="font-medium tabular-nums">{moneyEl(income)}</span>
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <dt className="flex items-center gap-1.5">
-                        <span className="size-2 rounded-full bg-red-500" /> Dépenses
-                      </dt>
-                      <dd className="flex items-center gap-2">
-                        <Trend value={expenseTrend} goodWhenUp={false} />
-                        <span className="font-medium tabular-nums">{moneyEl(expense)}</span>
-                      </dd>
-                    </div>
-                  </dl>
+                  <div className="bg-muted/60 grid gap-0.5 rounded-lg px-2.5 py-1.5">
+                    <dt className="text-muted-foreground flex items-center gap-1">
+                      <span className="size-2 rounded-full bg-red-500" /> Dépenses
+                    </dt>
+                    <dd className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="font-semibold tabular-nums">{moneyEl(expense)}</span>
+                      <Trend value={expenseTrend} goodWhenUp={false} />
+                    </dd>
+                  </div>
+                </dl>
+                <div className="grid gap-1">
+                  <DualSparkline
+                    a={incomeValues}
+                    b={expenseValues}
+                    labels={resultLabels}
+                    names={["Revenus", "Dépenses"]}
+                    currency={cur}
+                    title="Revenus et dépenses mensuels, 12 derniers mois"
+                  />
                 </div>
               </Link>
             </div>

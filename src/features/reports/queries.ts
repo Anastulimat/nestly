@@ -162,10 +162,21 @@ export async function getBalanceSeries(householdId: string, userId: string, mont
     }
   }
 
+  /** Solde actuel d'un groupe de types, réparti entre comptes communs et privés. */
+  const split = (types: readonly string[]) => {
+    const sum = (shared: boolean) =>
+      round(
+        active
+          .filter((a) => a.isShared === shared && types.includes(a.type))
+          .reduce((s, a) => s + a.balance.toNumber(), 0),
+      )
+    return { shared: sum(true), private: sum(false) }
+  }
+
   return {
     ...build(null),
-    available: build(BALANCE_GROUPS.available),
-    savings: build(BALANCE_GROUPS.savings),
+    available: { ...build(BALANCE_GROUPS.available), split: split(BALANCE_GROUPS.available) },
+    savings: { ...build(BALANCE_GROUPS.savings), split: split(BALANCE_GROUPS.savings) },
   }
 }
 

@@ -756,7 +756,89 @@ export function DonutChart({
   )
 }
 
-/** Mini-courbe sans axes ; survol = point et valeur du mois sous le curseur. */
+const SPARK = { W: 240, H: 72, pad: 6 }
+
+/** Position verticale (0 à 1, du haut) d'une valeur entre `lo` et `hi` dans une sparkline. */
+const sparkY = (v: number, lo: number, hi: number) =>
+  (SPARK.pad + (SPARK.H - SPARK.pad * 2) * (1 - (v - lo) / (hi - lo || 1))) / SPARK.H
+
+/** Lignes de repère horizontales (haut, milieu, bas) à l'intérieur du SVG d'une sparkline. */
+function SparkGrid() {
+  return (
+    <>
+      {[0, 0.5, 1].map((t) => {
+        const y = SPARK.pad + (SPARK.H - SPARK.pad * 2) * t
+        return (
+          <line
+            key={t}
+            x1={0}
+            x2={SPARK.W}
+            y1={y}
+            y2={y}
+            className="stroke-border"
+            strokeDasharray="2 3"
+            vectorEffect="non-scaling-stroke"
+          />
+        )
+      })}
+    </>
+  )
+}
+
+/**
+ * Axes d'une sparkline en HTML (texte net, quelle que soit la largeur) :
+ * valeurs min / milieu / max à gauche, mois en dessous (un sur trois, jusqu'au dernier).
+ */
+function SparkAxes({
+  lo,
+  hi,
+  labels,
+  children,
+}: {
+  lo: number
+  hi: number
+  labels: string[]
+  children: ReactNode
+}) {
+  const n = labels.length
+  const ticks = labels.map((l, i) => ({ l, i })).filter(({ i }) => (n - 1 - i) % 3 === 0)
+  const mid = (lo + hi) / 2
+  return (
+    <div className="grid grid-cols-[auto_1fr] gap-x-1.5">
+      <div
+        aria-hidden
+        className="text-muted-foreground relative min-w-7 text-[10px] leading-none tabular-nums"
+      >
+        {[hi, mid, lo].map((v, k) => (
+          <span
+            key={k}
+            className="absolute right-0 -translate-y-1/2"
+            style={{ top: `${sparkY(v, lo, hi) * 100}%` }}
+          >
+            {compact.format(v)}
+          </span>
+        ))}
+      </div>
+      {children}
+      <span />
+      <div aria-hidden className="text-muted-foreground relative h-4 text-[10px] capitalize">
+        {ticks.map(({ l, i }) => (
+          <span
+            key={i}
+            className="absolute top-1 -translate-x-1/2 whitespace-nowrap"
+            style={{
+              left: `${((SPARK.pad + ((SPARK.W - SPARK.pad * 2) / Math.max(1, n - 1)) * i) / SPARK.W) * 100}%`,
+            }}
+          >
+            {l}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Mini-courbe avec axes (valeurs à gauche, mois en bas) ; survol = point et valeur du mois. */
 export function Sparkline({
   values,
   labels,
@@ -794,7 +876,7 @@ export function Sparkline({
   const last = pts.at(-1)!
   const shown = active === null ? last : pts[active]
   const interactive = currency !== undefined
-  return (
+  const plot = (
     <div
       className={cn("relative", className)}
       onPointerLeave={() => setActive(null)}
@@ -806,6 +888,7 @@ export function Sparkline({
       }}
     >
       <svg viewBox={`0 0 ${W} ${Hh}`} role="img" aria-label={title} className="h-auto w-full">
+        <SparkGrid />
         <path d={area} className={fillClass} />
         <path
           d={line}
@@ -842,5 +925,131 @@ export function Sparkline({
         </Tooltip>
       )}
     </div>
+  )
+  return labels ? (
+    <SparkAxes lo={lo} hi={hi} labels={labels}>
+      {plot}
+    </SparkAxes>
+  ) : (
+    plot
+  )
+}
+
+/** Deux courbes superposées sur la même échelle (ex. revenus et dépenses), au format des sparklines. */
+export function DualSparkline({
+  a,
+  b,
+  labels,
+  names,
+  currency,
+  title,
+  className,
+}: {
+  a: number[]
+  b: number[]
+  labels: string[]
+  names: [string, string]
+  currency: string
+  title: string
+  className?: string
+}) {
+  const [active, setActive] = useState<number | null>(null)
+  const W = 240
+  const Hh = 72
+  const pad = 6
+  const hi = Math.max(...a, ...b, 0)
+  const span = hi || 1
+  const step = a.length > 1 ? (W - pad * 2) / (a.length - 1) : 0
+  const toPts = (vs: number[]) =>
+    vs.map((v, i) => ({ x: pad + step * i, y: pad + (Hh - pad * 2) * (1 - v / span) }))
+  const pa = toPts(a)
+  const pb = toPts(b)
+  const path = (pts: { x: number; y: number }[]) =>
+    pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")
+  const i = active ?? a.length - 1
+  const plot = (
+    <div
+      className={cn("relative", className)}
+      onPointerLeave={() => setActive(null)}
+      onPointerMove={(e) => {
+        if (pa.length < 2) return
+        const r = e.currentTarget.getBoundingClientRect()
+        const x = ((e.clientX - r.left) / r.width) * W
+        setActive(Math.min(pa.length - 1, Math.max(0, Math.round((x - pad) / step))))
+      }}
+    >
+      <svg viewBox={`0 0 ${W} ${Hh}`} role="img" aria-label={title} className="h-auto w-full">
+        <SparkGrid />
+        <path
+          d={`${path(pa)} L${pa.at(-1)!.x.toFixed(1)},${Hh} L${pa[0].x.toFixed(1)},${Hh} Z`}
+          className="fill-emerald-500/10"
+        />
+        <path
+          d={path(pb)}
+          fill="none"
+          className="stroke-red-500"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d={path(pa)}
+          fill="none"
+          className="stroke-emerald-500"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        {active !== null && (
+          <line
+            x1={pa[i].x}
+            x2={pa[i].x}
+            y1={0}
+            y2={Hh}
+            className="stroke-muted-foreground/40"
+            strokeDasharray="3 3"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+        <circle
+          cx={pa[i].x}
+          cy={pa[i].y}
+          r={active === null ? 4 : 5}
+          className="stroke-background fill-emerald-500"
+          strokeWidth={2}
+        />
+        <circle
+          cx={pb[i].x}
+          cy={pb[i].y}
+          r={active === null ? 4 : 5}
+          className="stroke-background fill-red-500"
+          strokeWidth={2}
+        />
+      </svg>
+      {active !== null && (
+        <Tooltip x={(pa[i].x / W) * 100} y={(Math.min(pa[i].y, pb[i].y) / Hh) * 100}>
+          <p className="mb-0.5 font-medium capitalize">{labels[i]}</p>
+          <p className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5">
+              <Swatch className="bg-emerald-500" /> {names[0]}
+            </span>
+            <span className="font-medium tabular-nums">{moneyNode(a[i], currency)}</span>
+          </p>
+          <p className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5">
+              <Swatch className="bg-red-500" /> {names[1]}
+            </span>
+            <span className="font-medium tabular-nums">{moneyNode(b[i], currency)}</span>
+          </p>
+        </Tooltip>
+      )}
+    </div>
+  )
+  return (
+    <SparkAxes lo={0} hi={hi} labels={labels}>
+      {plot}
+    </SparkAxes>
   )
 }
