@@ -41,6 +41,7 @@ export const filtersSchema = z.object({
   category: z.string().optional(),
   type: z.enum(["INCOME", "EXPENSE", "TRANSFER"]).optional(),
   member: z.string().optional(),
+  visibility: z.enum(["shared", "private"]).optional(),
   tag: z.string().trim().toLowerCase().max(30).optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),

@@ -20,6 +20,12 @@ const TYPES = [
   { value: "TRANSFER", label: "Virements" },
 ]
 
+const VISIBILITY = [
+  { value: "", label: "Tous les comptes", muted: true },
+  { value: "shared", label: "Comptes communs" },
+  { value: "private", label: "Comptes privés" },
+]
+
 const iso = (d: Date) => d.toLocaleDateString("sv-SE")
 const PRESETS = [
   {
@@ -101,6 +107,12 @@ export function TransactionFilters({
       id: "category",
       label: get("category") === "none" ? "Sans catégorie" : name(categories, get("category")),
       clear: { category: "" },
+    })
+  if (get("visibility"))
+    chips.push({
+      id: "visibility",
+      label: VISIBILITY.find((v) => v.value === get("visibility"))?.label ?? get("visibility"),
+      clear: { visibility: "" },
     })
   if (get("member"))
     chips.push({ id: "member", label: name(members, get("member")), clear: { member: "" } })
@@ -186,7 +198,16 @@ export function TransactionFilters({
       </div>
 
       <div id="filters-panel" hidden={!open} className="bg-card grid gap-4 rounded-xl border p-4">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-1.5">
+            <Label htmlFor="f-visibility">Visibilité</Label>
+            <SelectInput
+              id="f-visibility"
+              value={get("visibility")}
+              onValueChange={(v) => apply({ visibility: v })}
+              options={VISIBILITY}
+            />
+          </div>
           <div className="grid gap-1.5">
             <Label htmlFor="f-account">Compte</Label>
             <SelectInput

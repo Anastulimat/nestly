@@ -36,6 +36,12 @@ export function buildWhere(
   if (f.account) and.push({ OR: [{ accountId: f.account }, { toAccountId: f.account }] })
   if (f.category) and.push({ categoryId: f.category === "none" ? null : f.category })
   if (f.type) and.push({ type: f.type })
+  // « privés » : uniquement mes propres comptes privés ; « communs » : comptes communs du foyer
+  if (f.visibility)
+    and.push({
+      account:
+        f.visibility === "shared" ? { isShared: true } : { isShared: false, ownerId: userId },
+    })
   if (f.member) and.push({ createdById: f.member })
   if (f.tag) and.push({ tags: { has: f.tag } })
   if (f.from) and.push({ date: { gte: new Date(f.from) } })

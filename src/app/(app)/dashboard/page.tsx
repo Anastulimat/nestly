@@ -249,7 +249,7 @@ export default async function DashboardPage({
           {/* 1. L'essentiel : trois repères, de même poids */}
           <section aria-label="Situation" className="grid gap-4">
             <dl className="bg-muted/50 grid grid-cols-1 divide-y rounded-xl border text-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <div className="flex items-center justify-between gap-3 px-4 py-3 sm:grid sm:justify-start sm:gap-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 sm:grid sm:justify-start sm:gap-0.5">
                 <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
                   <Wallet className="size-3.5" /> Solde total
                 </dt>
@@ -273,6 +273,24 @@ export default async function DashboardPage({
                     {totalDelta >= 0 ? "+" : "−"}
                     {moneyEl(Math.abs(totalDelta))} ce mois
                   </span>
+                </dd>
+                <dd className="text-muted-foreground flex basis-full flex-wrap gap-x-3 text-xs sm:basis-auto">
+                  {[
+                    { label: "Commun", icon: Users, value: balance.split.shared },
+                    { label: "Privé", icon: Lock, value: balance.split.private },
+                  ].map((s) => (
+                    <span key={s.label} className="flex items-center gap-1">
+                      <s.icon className="size-3" /> {s.label}
+                      <span
+                        className={cn(
+                          "text-foreground font-medium tabular-nums",
+                          s.value < 0 && "text-destructive",
+                        )}
+                      >
+                        {moneyEl(s.value)}
+                      </span>
+                    </span>
+                  ))}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 px-4 py-3 sm:grid sm:justify-start sm:gap-0.5">
