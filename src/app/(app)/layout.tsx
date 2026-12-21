@@ -31,11 +31,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         user={{ name: user.name, email: user.email }}
         roleLabel={ROLE_LABELS[membership.role]}
       />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <Topbar fullWidth={fullWidth} hideAmounts={hideAmounts} />
         <div
           className={cn(
-            "mx-auto flex w-full flex-1 flex-col gap-6 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] transition-[max-width] duration-300 ease-in-out motion-reduce:transition-none md:p-8 md:pb-8",
+            "mx-auto flex w-full min-w-0 flex-1 flex-col gap-6 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] transition-[max-width] duration-300 ease-in-out motion-reduce:transition-none md:p-8 md:pb-8",
             fullWidth ? "max-w-full" : "max-w-6xl",
           )}
         >

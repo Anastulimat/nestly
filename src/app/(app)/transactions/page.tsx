@@ -222,9 +222,9 @@ export default async function TransactionsPage({
           action={!hasFilters && writable && addButton}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid min-w-0 gap-3">
           {canGroup && <TransactionsViewToggle view={view} />}
-          <div className="rounded-xl border">
+          <div className="min-w-0 rounded-xl border">
             <Table>
               <TableHeader>
                 <TableRow>

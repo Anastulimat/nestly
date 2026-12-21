@@ -301,3 +301,11 @@ html[data-privacy] .money:not([data-revealed]) {
     animation-delay: 0s !important;
   }
 }
+
+/* Masque la barre de défilement d'une zone qui défile (les boutons restent glissables) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
