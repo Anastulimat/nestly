@@ -23,6 +23,7 @@ export function MobileTabBar() {
 
   return (
     <nav
+      style={{ viewTransitionName: "app-tabbar" }}
       aria-label="Navigation principale"
       className="bg-background/90 fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >

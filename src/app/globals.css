@@ -243,3 +243,61 @@ html[data-privacy] .money:not([data-revealed]) {
 [data-sileo-viewport][data-theme] [data-sileo-description] {
   color: var(--muted-foreground) !important;
 }
+
+/* Transitions entre pages (React <ViewTransition>) */
+::view-transition {
+  pointer-events: none;
+}
+/* Le « root » ne s'anime pas : seuls la page et le squelette bougent */
+::view-transition-group(root) {
+  animation: none;
+}
+/* La topbar et la barre d'onglets restent fixes pendant la transition */
+::view-transition-group(app-topbar),
+::view-transition-group(app-tabbar) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(app-topbar),
+::view-transition-old(app-tabbar) {
+  display: none;
+}
+::view-transition-new(app-topbar),
+::view-transition-new(app-tabbar) {
+  animation: none;
+}
+::view-transition-old(.page-out) {
+  animation: 120ms ease-in both page-fade reverse;
+}
+::view-transition-new(.page-in) {
+  animation:
+    220ms ease-out 80ms both page-fade,
+    280ms ease-out 80ms both page-rise;
+}
+::view-transition-old(.skeleton-out) {
+  animation: 180ms ease-out both page-fade reverse;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes page-rise {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
