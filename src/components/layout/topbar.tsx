@@ -18,7 +18,7 @@ export function Topbar({ fullWidth, hideAmounts }: { fullWidth: boolean; hideAmo
   const pathname = usePathname()
   const title = findNavItem(pathname)?.title ?? SETTINGS_TITLES[pathname] ?? "Nestly"
   return (
-    <header className="bg-background/80 sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b px-4 backdrop-blur">
+    <header className="bg-background/80 sticky top-0 z-10 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b px-4 pt-[env(safe-area-inset-top)] backdrop-blur">
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mx-1 h-4 self-center" />
       <span className="text-sm font-medium">{title}</span>

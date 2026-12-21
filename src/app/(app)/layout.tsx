@@ -1,5 +1,6 @@
 import { cookies } from "next/headers"
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar"
 import { Topbar } from "@/components/layout/topbar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { db } from "@/lib/db"
@@ -34,13 +35,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Topbar fullWidth={fullWidth} hideAmounts={hideAmounts} />
         <div
           className={cn(
-            "mx-auto flex w-full flex-1 flex-col gap-6 p-4 transition-[max-width] duration-300 ease-in-out motion-reduce:transition-none md:p-8",
+            "mx-auto flex w-full flex-1 flex-col gap-6 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] transition-[max-width] duration-300 ease-in-out motion-reduce:transition-none md:p-8 md:pb-8",
             fullWidth ? "max-w-full" : "max-w-6xl",
           )}
         >
           {children}
         </div>
       </SidebarInset>
+      <MobileTabBar />
     </SidebarProvider>
   )
 }

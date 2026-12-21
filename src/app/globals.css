@@ -153,6 +153,22 @@ html[data-privacy] .money:not([data-revealed]) {
   }
   body {
     @apply bg-background text-foreground;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  /* Appli installée : pas de sélection de texte accidentelle sur les éléments d'interface */
+  @media (display-mode: standalone) {
+    button, a, nav, header {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+  }
+  /* iOS zoome sur les champs < 16px : on évite ce zoom au focus */
+  @media (max-width: 767px) {
+    input, select, textarea {
+      font-size: 16px;
+    }
   }
   html {
     @apply font-sans;
