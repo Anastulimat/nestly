@@ -8,12 +8,9 @@ import {
   ArrowUp,
   ChevronLeft,
   ChevronRight,
-  Download,
   Plus,
   Receipt,
   Repeat,
-  Tags,
-  Upload,
 } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
@@ -30,6 +27,7 @@ import {
 } from "@/components/ui/table"
 import { visibleAccountsWhere } from "@/features/accounts/queries"
 import { TransactionFilters } from "@/features/transactions/components/filters"
+import { TransactionsToolsMenu } from "@/features/transactions/components/tools-menu"
 import { RowActions } from "@/features/transactions/components/row-actions"
 import { TX_VIEW_COOKIE } from "@/features/preferences/constants"
 import { TransactionsViewToggle } from "@/features/transactions/components/view-toggle"
@@ -144,16 +142,9 @@ export default async function TransactionsPage({
         description="Revenus, dépenses et virements de votre foyer."
         actions={
           <>
-            <Link href="/settings/categories" className={buttonVariants({ variant: "outline" })}>
-              <Tags className="size-4" /> Catégories
-            </Link>
-            {writable && (
-              <Link href="/transactions/import" className={buttonVariants({ variant: "outline" })}>
-                <Upload className="size-4" /> Importer
-              </Link>
-            )}
-            <a
-              href={`/transactions/export?${new URLSearchParams(
+            <TransactionsToolsMenu
+              canImport={writable}
+              exportHref={`/transactions/export?${new URLSearchParams(
                 Object.entries(raw).filter(
                   (e): e is [string, string] =>
                     typeof e[1] === "string" &&
@@ -161,10 +152,7 @@ export default async function TransactionsPage({
                     !["page", "sort", "dir"].includes(e[0]),
                 ),
               ).toString()}`}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              <Download className="size-4" /> Exporter
-            </a>
+            />
             {writable && addButton}
           </>
         }
